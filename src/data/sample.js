@@ -334,131 +334,128 @@ export const SAMPLE_ARTICLES = CATEGORIES.flatMap(
 // INSTAGRAM-STYLE STORIES
 // --------------------------------------------------
 
+const makeStory = (id, title, coverImage, slides) => ({
+  id,
+  title,
+  cover: img(coverImage, 500),
+  slides: slides.map(([image, caption]) => ({
+    image: img(image, 1080),
+    caption,
+  })),
+});
+
 export const STORIES = [
-  {
-    id: 's1',
-    title: 'Top Stories',
-    cover: img('photo-1504711434969-e33886168f5c', 300),
-    slides: [
-      {
-        image: img('photo-1504711434969-e33886168f5c', 1080),
-        caption: 'The headlines you need to know this morning',
-      },
-      {
-        image: img('photo-1495020689067-958852a7765e', 1080),
-        caption: 'What readers are following right now',
-      },
-      {
-        image: img('photo-1486406146926-c627a92ad1ab', 1080),
-        caption: 'Three stories to read before the day begins',
-      },
-    ],
-  },
-  {
-    id: 's2',
-    title: 'Kerala',
-    cover: img('photo-1593693397690-362cb9666fc2', 300),
-    slides: [
-      {
-        image: img('photo-1593693397690-362cb9666fc2', 1080),
-        caption: 'Kerala today: the stories shaping the state',
-      },
-      {
-        image: img('photo-1602216056096-3b40cc0c9944', 1080),
-        caption: 'Along the backwaters, a season of change',
-      },
-    ],
-  },
-  {
-    id: 's3',
-    title: 'India',
-    cover: img('photo-1524492412937-b28074a5d7da', 300),
-    slides: [
-      {
-        image: img('photo-1524492412937-b28074a5d7da', 1080),
-        caption: 'India looks ahead',
-      },
-      {
-        image: img('photo-1486406146926-c627a92ad1ab', 1080),
-        caption: 'Cities rethink transport and housing',
-      },
-    ],
-  },
-  {
-    id: 's4',
-    title: 'World',
-    cover: img('photo-1451187580459-43490279c0fa', 300),
-    slides: [
-      {
-        image: img('photo-1451187580459-43490279c0fa', 1080),
-        caption: 'Global leaders return to climate talks',
-      },
-      {
-        image: img('photo-1495020689067-958852a7765e', 1080),
-        caption: 'Around the world in five stories',
-      },
-    ],
-  },
-  {
-    id: 's5',
-    title: 'Business',
-    cover: img('photo-1460925895917-afdab827c52f', 300),
-    slides: [
-      {
-        image: img('photo-1460925895917-afdab827c52f', 1080),
-        caption: 'Markets open cautiously',
-      },
-      {
-        image: img('photo-1486406146926-c627a92ad1ab', 1080),
-        caption: 'What analysts are watching this week',
-      },
-    ],
-  },
-  {
-    id: 's6',
-    title: 'Sports',
-    cover: img('photo-1461896836934-ffe607ba8211', 300),
-    slides: [
-      {
-        image: img('photo-1461896836934-ffe607ba8211', 1080),
-        caption: 'Weekend results and standings',
-      },
-      {
-        image: img('photo-1540575467063-178a50c2df87', 1080),
-        caption: 'Fixtures to watch next',
-      },
-    ],
-  },
-  {
-    id: 's7',
-    title: 'Technology',
-    cover: img('photo-1518770660439-4636190af475', 300),
-    slides: [
-      {
-        image: img('photo-1518770660439-4636190af475', 1080),
-        caption: 'The tech shifts that matter next year',
-      },
-      {
-        image: img('photo-1451187580459-43490279c0fa', 1080),
-        caption: 'Connectivity, AI and what comes next',
-      },
-    ],
-  },
-  {
-    id: 's8',
-    title: 'Entertainment',
-    cover: img('photo-1489599849927-2ee91cede3ba', 300),
-    slides: [
-      {
-        image: img('photo-1489599849927-2ee91cede3ba', 1080),
-        caption: 'This week in cinema',
-      },
-      {
-        image: img('photo-1540575467063-178a50c2df87', 1080),
-        caption: 'Festival buzz and live events',
-      },
-    ],
-  },
+ 
+  // Politics
+  makeStory('s9', 'Politics', 'photo-1529107386315-e1a2ed48a620', [
+    ['photo-1529107386315-e1a2ed48a620', 'Political developments shaping the nation'],
+    ['photo-1529107386315-e1a2ed48a620', 'Important decisions and public policy updates'],
+  ]),
+
+  // Economy
+  makeStory('s10', 'Economy', 'photo-1611974789855-9c2a0a7236a3', [
+    ['photo-1611974789855-9c2a0a7236a3', 'Economic trends and developments to follow'],
+    ['photo-1460925895917-afdab827c52f', 'Business activity and changing market conditions'],
+  ]),
+
+  // Markets
+  makeStory('s11', 'Markets', 'photo-1460925895917-afdab827c52f', [
+    ['photo-1460925895917-afdab827c52f', 'Financial markets and investment developments'],
+    ['photo-1611974789855-9c2a0a7236a3', 'What investors are watching this week'],
+  ]),
+
+  // Science
+  makeStory('s12', 'Science', 'photo-1532094349884-543bc11b234d', [
+    ['photo-1532094349884-543bc11b234d', 'Discoveries expanding scientific knowledge'],
+    ['photo-1518770660439-4636190af475', 'Innovation and research shaping tomorrow'],
+  ]),
+
+  // Health
+  makeStory('s13', 'Health', 'photo-1505751172876-fa1923c5c528', [
+    ['photo-1505751172876-fa1923c5c528', 'Healthcare developments and medical research'],
+    ['photo-1532938911079-1b06ac7ceec7', 'The latest conversations in public health'],
+  ]),
+
+  // Education
+  makeStory('s14', 'Education', 'photo-1503676260728-1c00da094a0b', [
+    ['photo-1503676260728-1c00da094a0b', 'Education, learning and student development'],
+    ['photo-1523240795612-9a054b0db644', 'New opportunities for the next generation'],
+  ]),
+
+  // Cricket
+  makeStory('s15', 'Cricket', 'photo-1531415074968-036ba1b575da', [
+    ['photo-1531415074968-036ba1b575da', 'Cricket updates, matches and team developments'],
+    ['photo-1540747913346-19e32dc3e97e', 'The performances cricket fans are following'],
+    ['photo-1517466787929-bc90951d0974', 'A closer look at the world of cricket'],
+  ]),
+
+  // Football
+  makeStory('s16', 'Football', 'photo-1522778119026-d647f0596c20', [
+    ['photo-1522778119026-d647f0596c20', 'Football news from around the world'],
+    ['photo-1574629810360-7efbbe195018', 'Clubs, players and upcoming fixtures'],
+  ]),
+
+  // Cinema
+  makeStory('s17', 'Cinema', 'photo-1489599849927-2ee91cede3ba', [
+    ['photo-1489599849927-2ee91cede3ba', 'New films and cinema industry updates'],
+    ['photo-1517604931442-7e0c8ed2963c', 'Reviews, releases and entertainment news'],
+  ]),
+
+  // Lifestyle
+  makeStory('s18', 'Lifestyle', 'photo-1511988617509-a57c8a288659', [
+    ['photo-1511988617509-a57c8a288659', 'Lifestyle trends and everyday inspiration'],
+    ['photo-1490481651871-ab68de25d43d', 'Fashion, culture and modern living'],
+  ]),
+
+  // Travel
+  makeStory('s19', 'Travel', 'photo-1469474968028-56623f02e42e', [
+    ['photo-1469474968028-56623f02e42e', 'Explore beautiful destinations around the world'],
+    ['photo-1476514525535-07fb3b4ae5f1', 'Travel inspiration for your next getaway'],
+    ['photo-1500530855697-b586d89ba3ee', 'Discover new experiences and adventures'],
+  ]),
+
+  // Environment
+  makeStory('s20', 'Environment', 'photo-1441974231531-c6227db76b6e', [
+    ['photo-1441974231531-c6227db76b6e', 'Environmental stories and conservation updates'],
+    ['photo-1470071459604-3b5ec3a7fe05', 'Exploring the future of our natural world'],
+  ]),
+
+  // Agriculture
+  makeStory('s21', 'Agriculture', 'photo-1500382017468-9049fed747ef', [
+    ['photo-1500382017468-9049fed747ef', 'Agriculture and farming developments'],
+    ['photo-1499529112087-3cb3b73cec95', 'New opportunities for farming communities'],
+  ]),
+
+  // Automobile
+  makeStory('s22', 'Automobile', 'photo-1492144534655-ae79c964c9d7', [
+    ['photo-1492144534655-ae79c964c9d7', 'Automobile industry and vehicle updates'],
+    ['photo-1503376780353-7e6692767b70', 'The future of mobility and modern cars'],
+  ]),
+
+  // Jobs
+  makeStory('s23', 'Jobs & Careers', 'photo-1521737711867-e3b97375f902', [
+    ['photo-1521737711867-e3b97375f902', 'Career opportunities and employment updates'],
+    ['photo-1521791136064-7986c2920216', 'Skills and opportunities for professionals'],
+  ]),
+
+  // Crime
+  makeStory('s24', 'Crime & Safety', 'photo-1453873531674-2151bcd01707', [
+    ['photo-1453873531674-2151bcd01707', 'Crime prevention and public safety updates'],
+    ['photo-1516321318423-f06f85e504b3', 'Digital safety and cybersecurity awareness'],
+  ]),
+
+  // Gulf
+  makeStory('s25', 'Gulf News', 'photo-1512453979798-5ea266f8880c', [
+    ['photo-1512453979798-5ea266f8880c', 'Latest developments across the Gulf region'],
+    ['photo-1512632578888-169bbbc64f33', 'Business and community updates from the Gulf'],
+    ['photo-1518684079-3c830dcef090', 'Stories and developments for Gulf expatriates'],
+  ]),
+
+  // Opinion
+  makeStory('s26', 'Opinion', 'photo-1497366754035-f200968a6e72', [
+    ['photo-1497366754035-f200968a6e72', 'Ideas, perspectives and informed discussions'],
+    ['photo-1455390582262-044cdead277a', 'Thought-provoking views on current affairs'],
+  ]),
 
 ];
 export const ADVERTISEMENTS = [
@@ -488,5 +485,5 @@ export const ADVERTISEMENTS = [
     height: 250,
     is_active: true,
   },
- 
+
 ];

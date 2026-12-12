@@ -1,10 +1,48 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, X, Menu, ChevronDown, ArrowUpRight } from 'lucide-react';
+import { Search, X, Menu, ChevronDown, ArrowUpRight, History, Clock3 } from 'lucide-react';
 import { CATEGORIES } from '../../data/categories';
 
 const DESKTOP_CATEGORY_COUNT = 9;
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+const RECENT_SEARCH_KEY = '24j:recent-searches';
+const MAX_RECENT_SEARCHES = 6;
+
+function readRecentSearches() {
+  try {
+    if (typeof window === 'undefined') return [];
+    const stored = JSON.parse(window.localStorage.getItem(RECENT_SEARCH_KEY));
+    return Array.isArray(stored)
+      ? stored.filter((item) => typeof item === 'string' && item.trim()).slice(0, MAX_RECENT_SEARCHES)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeRecentSearches(searches) {
+  try {
+    window.localStorage.setItem(RECENT_SEARCH_KEY, JSON.stringify(searches));
+  } catch {
+    // Storage can be unavailable in private browsing or restricted contexts.
+  }
+}
+
+function rememberSearch(term) {
+  const query = term.trim();
+  if (query.length < 2) return readRecentSearches();
+
+  const next = [
+    query,
+    ...readRecentSearches().filter(
+      (item) => item.toLowerCase() !== query.toLowerCase()
+    ),
+  ].slice(0, MAX_RECENT_SEARCHES);
+
+  writeRecentSearches(next);
+  return next;
+}
 
 /**
  * Keeps an element mounted while its exit animation plays.
@@ -33,6 +71,7 @@ function usePresence(open, duration = 300) {
 
 function SearchModal({ open, onClose }) {
   const [term, setTerm] = useState('');
+  const [recentSearches, setRecentSearches] = useState(readRecentSearches);
   const inputRef = useRef(null);
   const navigate = useNavigate();
   const { mounted, visible } = usePresence(open, 250);
@@ -40,7 +79,7 @@ function SearchModal({ open, onClose }) {
   useEffect(() => {
     if (!open) return undefined;
 
-    inputRef.current?.focus();
+    setRecentSearches(readRecentSearches());
 
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') onClose();
@@ -50,24 +89,41 @@ function SearchModal({ open, onClose }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [open, onClose]);
 
+  // The presence hook mounts the modal after opening; focus once the input exists.
+  useEffect(() => {
+    if (open && mounted) inputRef.current?.focus();
+  }, [open, mounted]);
+
   if (!mounted) return null;
 
-  const submit = (event) => {
-    event.preventDefault();
-    const query = term.trim();
+  const searchFor = (value) => {
+    const query = value.trim();
 
     if (!query) {
       inputRef.current?.focus();
       return;
     }
 
+    const nextRecent = rememberSearch(query);
+    setRecentSearches(nextRecent);
+    setTerm(query);
     onClose();
     navigate('/?q=' + encodeURIComponent(query));
   };
 
+  const submit = (event) => {
+    event.preventDefault();
+    searchFor(term);
+  };
+
+  const clearRecentSearches = () => {
+    writeRecentSearches([]);
+    setRecentSearches([]);
+  };
+
   return (
     <div
-      className={`fixed inset-0 z-[100] flex items-start justify-center bg-navy/65 px-4 pt-[12vh] backdrop-blur-sm transition-opacity duration-250 motion-reduce:transition-none ${
+      className={`fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-navy/65 px-4 pb-8 pt-[10vh] backdrop-blur-sm transition-opacity duration-250 motion-reduce:transition-none ${
         visible ? 'opacity-100' : 'opacity-0'
       }`}
       onMouseDown={(event) => {
@@ -85,11 +141,14 @@ function SearchModal({ open, onClose }) {
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-4 sm:px-6">
           <div>
-            <h2 id="search-modal-title" className="text-base font-semibold text-ink">
-              Search 24 Journalism
+            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-signal">
+              24 Journalism
+            </p>
+            <h2 id="search-modal-title" className="mt-1 font-serif text-xl font-bold tracking-tight text-ink">
+              Search the newsroom
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              Find news, topics and stories
+              Find reports, topics and stories
             </p>
           </div>
 
@@ -121,7 +180,7 @@ function SearchModal({ open, onClose }) {
               <button
                 type="button"
                 onClick={() => setTerm('')}
-                className="text-xs text-slate-500 hover:text-ink"
+                className="text-xs font-medium text-slate-500 transition-colors hover:text-ink"
               >
                 Clear
               </button>
@@ -133,13 +192,49 @@ function SearchModal({ open, onClose }) {
 
             <button
               type="submit"
-              className="inline-flex items-center gap-2 rounded-full bg-navy px-5 py-2.5 text-sm font-medium !text-white transition-colors hover:bg-signal"
+              className="inline-flex items-center gap-2 rounded-full bg-navy px-5 py-2.5 text-sm font-semibold !text-white transition-colors hover:bg-signal"
             >
               <Search size={15} />
               Search
             </button>
           </div>
         </form>
+
+        {/* RECENT SEARCHES LIVE IN THE HEADER MODAL */}
+        {recentSearches.length > 0 && (
+          <div className="border-t border-line bg-[#fafbfc] px-5 py-4 sm:px-6">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <History size={15} className="text-signal" />
+                <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-ink">
+                  Recent searches
+                </h3>
+              </div>
+
+              <button
+                type="button"
+                onClick={clearRecentSearches}
+                className="text-[11px] font-semibold text-slate-500 underline-offset-4 transition-colors hover:text-signal hover:underline"
+              >
+                Clear history
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {recentSearches.map((query) => (
+                <button
+                  key={query}
+                  type="button"
+                  onClick={() => searchFor(query)}
+                  className="inline-flex max-w-full items-center gap-2 rounded-full border border-line bg-white px-3 py-2 text-xs font-medium text-ink-2 transition-all duration-200 hover:border-signal hover:text-ink"
+                >
+                  <Clock3 size={12} className="shrink-0 text-slate-400" />
+                  <span className="max-w-[220px] truncate">{query}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -36,14 +36,14 @@ export default function StoryViewer({ stories, startIndex, onClose, onSeen }) {
   return (
     <div role="dialog" aria-modal="true" aria-label={`Story: ${story.title}`}
       className="fixed inset-0 z-[100] grid place-items-center bg-black/90 backdrop-blur-sm" onClick={onClose}>
-      <button onClick={onClose} aria-label="Close story" className="absolute right-4 top-4 z-10 rounded-full bg-white/10 p-2 text-white hover:bg-white/20">
+      <button onClick={onClose} aria-label="Close story" className="absolute right-4 top-4 z-10 rounded-full bg-white/10 p-2 !text-white hover:bg-white/20">
         <X size={22} />
       </button>
 
       <button onClick={(e) => { e.stopPropagation(); prev(); }} aria-label="Previous"
-        className="absolute left-4 hidden rounded-full bg-white/10 p-2 text-white hover:bg-white/20 md:block"><ChevronLeft size={24} /></button>
+        className="absolute left-4 hidden rounded-full bg-white/10 p-2 !text-white hover:bg-white/20 md:block"><ChevronLeft size={24} /></button>
       <button onClick={(e) => { e.stopPropagation(); next(); }} aria-label="Next"
-        className="absolute right-4 hidden rounded-full bg-white/10 p-2 text-white hover:bg-white/20 md:block"><ChevronRight size={24} /></button>
+        className="absolute right-4 hidden rounded-full bg-white/10 p-2 !text-white hover:bg-white/20 md:block"><ChevronRight size={24} /></button>
 
       <div onClick={(e) => e.stopPropagation()}
         className="relative aspect-[9/16] h-[min(100dvh,860px)] max-w-full overflow-hidden bg-navy md:rounded-xl"
