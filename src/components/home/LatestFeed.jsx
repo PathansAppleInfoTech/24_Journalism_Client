@@ -6,7 +6,7 @@ import useBookmarks from '../../hooks/useBookmarks';
 export default function LatestFeed({
   items = [],
   pool = items, // every article, so the Saved tab can find any story
-  title = 'Latest news',
+  title = 'Latest News',
   pageSize = 6,
 }) {
   const { saved } = useBookmarks();
@@ -71,7 +71,7 @@ export default function LatestFeed({
               aria-selected={active}
               onClick={() => choose(item.key)}
               className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold capitalize transition-colors ${
-                active ? 'bg-ink text-white' : 'bg-fog text-ink-2 hover:bg-line'
+                active ? 'bg-ink !text-white' : 'bg-fog text-ink-2 hover:bg-line'
               }`}
             >
               {item.label}

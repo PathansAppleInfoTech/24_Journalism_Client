@@ -47,11 +47,11 @@ export default function ReaderPoll({ poll = POLL }) {
     <section aria-label="Reader poll">
       <SectionHead title="Reader poll" compact />
 
-      <p className="mb-4 font-serif text-lg font-semibold leading-snug text-ink">
+      <p className="mb-4  font-serif text-lg font-semibold leading-snug text-ink">
         {poll.question}
       </p>
 
-      <div className="grid gap-2">
+      <div className="grid gap-2 pt-2">
         {choice
           ? results.map((option) => {
               const percent = total ? Math.round((option.votes / total) * 100) : 0;

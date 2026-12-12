@@ -15,7 +15,7 @@ export default function CategorySection({
 
   return (
     <section aria-label={`${title} news`}>
-      <SectionHead title={title} to={url} linkText={`More ${title}`} />
+      <SectionHead title={title} to={url} linkText={`More About ${title}`} />
 
       {/* BANNER: cinematic lead, three text columns under it */}
       {layout === 'banner' && (

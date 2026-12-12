@@ -345,7 +345,7 @@ const makeStory = (id, title, coverImage, slides) => ({
 });
 
 export const STORIES = [
- 
+
   // Politics
   makeStory('s9', 'Politics', 'photo-1529107386315-e1a2ed48a620', [
     ['photo-1529107386315-e1a2ed48a620', 'Political developments shaping the nation'],
@@ -483,6 +483,33 @@ export const ADVERTISEMENTS = [
     placement: 'sidebar_rectangle',
     width: 300,
     height: 250,
+    is_active: true,
+  },
+  {
+    id: 3,
+    advertiser: 'Travel World',
+    title: 'Explore Beautiful Destinations',
+    description: 'Discover your next travel destination.',
+    image_url: 'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=85',
+    alt_text: 'Beautiful mountain landscape',
+    target_url: 'https://example.com',
+    placement: 'article_inline',
+    width: 1200,
+    height: 300,
+    is_active: true,
+  },
+
+  {
+    id: 4,
+    advertiser: 'Learning Hub',
+    title: 'Learn Something New',
+    description: 'Explore opportunities for learning and professional development.',
+    image_url: 'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?auto=format&fit=crop&w=1200&q=85',
+    alt_text: 'Student learning at a desk',
+    target_url: 'https://example.com',
+    placement: 'search_banner',
+    width: 1200,
+    height: 300,
     is_active: true,
   },
 

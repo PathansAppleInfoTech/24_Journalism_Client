@@ -40,10 +40,10 @@ export default function SectionHead({
             className="group inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-signal transition-colors hover:text-ink"
           >
             {linkText}
-            <ArrowUpRight
+            {/* <ArrowUpRight
               size={15}
               className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-            />
+            /> */}
           </Link>
         )}
       </div>
