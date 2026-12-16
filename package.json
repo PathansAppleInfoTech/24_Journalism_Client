@@ -9,9 +9,11 @@
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
+    "axios": "^1.22.0",
     "lucide-react": "^0.468.0",
     "react": "latest",
     "react-dom": "latest",
+    "react-hot-toast": "^2.6.1",
     "react-router-dom": "^6.28.0",
     "vite": "latest"
   },

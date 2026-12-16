@@ -7,7 +7,7 @@ import { Tag } from '../components/common/NewsCard';
 import ReadingProgress from '../components/article/ReadingProgress';
 import ArticleTools from '../components/article/ArticleTools';
 import RelatedStories from '../components/article/RelatedStories';
-import { api } from '../api';
+// import { api } from '../api';
 import { SAMPLE_ARTICLES, FALLBACK_IMAGE, ADVERTISEMENTS } from '../data/sample';
 import useArticles from '../hooks/useArticles';
 import { formatDateTime } from '../utils/format';
@@ -25,15 +25,15 @@ export default function Article() {
   const articleRef = useRef(null);
   const { items = [] } = useArticles();
 
-  useEffect(() => {
-    setItem(null);
-    window.scrollTo(0, 0);
-    api('/articles/' + slug)
-      .then(setItem)
-      .catch(() =>
-        setItem(SAMPLE_ARTICLES.find((a) => a.slug === slug) || SAMPLE_ARTICLES[0]),
-      );
-  }, [slug]);
+  // useEffect(() => {
+  //   setItem(null);
+  //   window.scrollTo(0, 0);
+  //   api('/articles/' + slug)
+  //     .then(setItem)
+  //     .catch(() =>
+  //       setItem(SAMPLE_ARTICLES.find((a) => a.slug === slug) || SAMPLE_ARTICLES[0]),
+  //     );
+  // }, [slug]);
 
   const others = items.filter((article) => article.slug !== slug);
   const category = (item?.category || '').toLowerCase();

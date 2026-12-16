@@ -1,28 +1,76 @@
+
 import { useEffect, useState } from 'react';
-import { api } from '../api';
+
+import axiosInstance from '../api/axiosInstance';
 import { SAMPLE_ARTICLES } from '../data/sample';
 
-const sampleFor = (q, category) =>
-  SAMPLE_ARTICLES.filter((a) =>
-    (!category || (a.category || '').toLowerCase() === category.toLowerCase()) &&
-    (!q || a.title.toLowerCase().includes(q.toLowerCase())));
+const sampleFor = (q, category) => {
+  return SAMPLE_ARTICLES.filter((article) => {
+    const matchesCategory =
+      !category ||
+      (article.category || '').toLowerCase() === category.toLowerCase();
+
+    const matchesQuery =
+      !q ||
+      (article.title || '').toLowerCase().includes(q.toLowerCase());
+
+    return matchesCategory && matchesQuery;
+  });
+};
 
 export default function useArticles({ q = '', category = '' } = {}) {
-  const [items, setItems] = useState(sampleFor(q, category));
+  const [items, setItems] = useState(() => sampleFor(q, category));
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let live = true;
-    setLoading(true);
-    const qs = new URLSearchParams({ limit: 30 });
-    if (q) qs.set('q', q);
-    if (category) qs.set('category', category);
-    api('/articles?' + qs)
-      .then((d) => { if (live && Array.isArray(d)) setItems(d.length || q || category ? d : SAMPLE_ARTICLES); })
-      .catch(() => { if (live) setItems(sampleFor(q, category)); })
-      .finally(() => live && setLoading(false));
-    return () => { live = false; };
+    const controller = new AbortController();
+
+    const fetchArticles = async () => {
+      setLoading(true);
+
+      try {
+        const params = {
+          limit: 30,
+          ...(q ? { q } : {}),
+          ...(category ? { category } : {}),
+        };
+
+        const response = await axiosInstance.get('/articles', {
+          params,
+          signal: controller.signal,
+        });
+
+        const data = response.data;
+
+        if (Array.isArray(data)) {
+          setItems(
+            data.length || q || category
+              ? data
+              : SAMPLE_ARTICLES
+          );
+        } else {
+          setItems(sampleFor(q, category));
+        }
+      } catch (error) {
+        if (controller.signal.aborted) return;
+
+        console.error('Failed to fetch articles:', error);
+
+        setItems(sampleFor(q, category));
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchArticles();
+
+    return () => controller.abort();
   }, [q, category]);
 
-  return { items, loading };
+  return {
+    items,
+    loading,
+  };
 }
