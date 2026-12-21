@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { LoaderCircle } from 'lucide-react';
 
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../../context/AuthContext';
 
 export default function RequireAuth({ children }) {
   const { user, loading } = useAuth();
@@ -17,7 +17,7 @@ export default function RequireAuth({ children }) {
           />
 
           <p className="text-sm font-medium text-[#737d89]">
-            Verifying admin session...
+            Verifying Admin Session...
           </p>
         </div>
       </div>

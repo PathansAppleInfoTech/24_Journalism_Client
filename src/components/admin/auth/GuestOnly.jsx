@@ -1,7 +1,7 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { LoaderCircle } from 'lucide-react';
 
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '../../../context/AuthContext';
 
 export default function GuestOnly({ children }) {
   const { user, loading } = useAuth();

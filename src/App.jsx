@@ -6,8 +6,24 @@ import Article from './pages/Article';
 import Login from './pages/admin/Login';
 import Dashboard from './pages/admin/Dashboard';
 
-import RequireAuth from './components/admin/RequireAuth';
-import GuestOnly from './components/admin/GuestOnly';
+import RequireAuth from './components/admin/auth/RequireAuth';
+import GuestOnly from './components/admin/auth/GuestOnly';
+import AdminLayout from './components/admin/layout/AdminLayout';
+import Articles from './pages/admin/Articles';
+import ArticleEditor from './pages/admin/ArticleEditor';
+import Categories from './pages/admin/Categories';
+import Tags from './pages/admin/Tags';
+import MediaLibrary from './pages/admin/MediaLibrary';
+import Stories from './pages/admin/Stories';
+import Advertisements from './pages/admin/Advertisements';
+import Comments from './pages/admin/Comments';
+import ReaderPoll from './pages/admin/ReaderPoll';
+import Contacts from './pages/admin/Contacts';
+import Users from './pages/admin/Users';
+import Roles from './pages/admin/Roles';
+import Settings from './pages/admin/Settings';
+import ActivityLogs from './pages/admin/ActivityLogs';
+import ArticleAnalytics from './pages/admin/ArticleAnalytics';
 
 export default function App() {
   return (
@@ -17,34 +33,48 @@ export default function App() {
       <Route path="/news/:slug" element={<Article />} />
 
       {/* ADMIN LOGIN - ONLY FOR GUESTS */}
-      <Route
-        path="/admin/login"
-        element={
-          <GuestOnly>
-            <Login />
-          </GuestOnly>
-        }
-      />
+      <Route path="/admin/login" element={<GuestOnly><Login /></GuestOnly>} />
 
       {/* PROTECTED ADMIN ROUTES */}
-      <Route path="/admin" element={<RequireAuth />}>
-        {/* /admin redirects to dashboard */}
-        <Route
-          index
-          element={<Navigate to="/admin/dashboard" replace />}
-        />
+      <Route element={<RequireAuth />}>
+        <Route path="/admin" element={<AdminLayout />}>
 
-        {/* ADMIN DASHBOARD */}
-        <Route
-          path="dashboard"
-          element={<Dashboard />}
-        />
+          <Route index element={<Navigate to="dashboard" replace />} />
 
-        {/* ALL UNDEFINED ADMIN PAGES */}
-        <Route
-          path="*"
-          element={<Navigate to="/admin/dashboard" replace />}
-        />
+          <Route path="dashboard" element={<Dashboard />} />
+
+          <Route path="articles" element={<Articles />} />
+          <Route path="articles/new" element={<ArticleEditor />} />
+          <Route path="articles/:id/edit" element={<ArticleEditor />} />
+
+          <Route path="categories" element={<Categories />} />
+          <Route path="tags" element={<Tags />} />
+
+          <Route path="media" element={<MediaLibrary />} />
+
+          <Route path="stories" element={<Stories />} />
+
+          <Route path="advertisements" element={<Advertisements />} />
+
+          <Route path="comments" element={<Comments />} />
+
+          <Route path="reader-poll" element={<ReaderPoll />} />
+
+          <Route path="contacts" element={<Contacts />} />
+
+          <Route path="users" element={<Users />} />
+
+          <Route path="roles" element={<Roles />} />
+
+          <Route path="settings" element={<Settings />} />
+
+          <Route path="activity-logs" element={<ActivityLogs />} />
+
+          <Route path="analytics" element={<ArticleAnalytics />} />
+          {/* Invalid admin routes */}
+          <Route path="*" element={<Navigate to="dashboard" replace />} />
+
+        </Route>
       </Route>
 
       {/* WEBSITE FALLBACK */}
