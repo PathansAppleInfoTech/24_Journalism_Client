@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, X, Menu, ChevronDown, ArrowUpRight, History, Clock3 } from 'lucide-react';
-import { CATEGORIES } from '../../data/categories';
+import usePublicCategories from '../../hooks/usePublicCategories';
 
 const DESKTOP_CATEGORY_COUNT = 9;
 const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
@@ -123,9 +123,8 @@ function SearchModal({ open, onClose }) {
 
   return (
     <div
-      className={`fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-navy/65 px-4 pb-8 pt-[10vh] backdrop-blur-sm transition-opacity duration-250 motion-reduce:transition-none ${
-        visible ? 'opacity-100' : 'opacity-0'
-      }`}
+      className={`fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-navy/65 px-4 pb-8 pt-[10vh] backdrop-blur-sm transition-opacity duration-250 motion-reduce:transition-none ${visible ? 'opacity-100' : 'opacity-0'
+        }`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -135,9 +134,8 @@ function SearchModal({ open, onClose }) {
         aria-modal="true"
         aria-labelledby="search-modal-title"
         style={{ transitionTimingFunction: EASE }}
-        className={`w-full max-w-xl overflow-hidden rounded-2xl border border-white/20 bg-white shadow-2xl transition-all duration-300 motion-reduce:transition-none ${
-          visible ? 'translate-y-0 scale-100 opacity-100' : '-translate-y-3 scale-[0.97] opacity-0'
-        }`}
+        className={`w-full max-w-xl overflow-hidden rounded-2xl border border-white/20 bg-white shadow-2xl transition-all duration-300 motion-reduce:transition-none ${visible ? 'translate-y-0 scale-100 opacity-100' : '-translate-y-3 scale-[0.97] opacity-0'
+          }`}
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-4 sm:px-6">
           <div>
@@ -243,7 +241,7 @@ function SearchModal({ open, onClose }) {
 /* ------------------------------------------------------------------ */
 /*  MOBILE MENU (animated drawer)                                      */
 /* ------------------------------------------------------------------ */
-function MobileMenu({ active }) {
+function MobileMenu({ active, categories = [] }) {
   const [open, setOpen] = useState(false);
   const panelRef = useRef(null);
   const closeButtonRef = useRef(null);
@@ -328,9 +326,8 @@ function MobileMenu({ active }) {
             type="button"
             aria-label="Close navigation menu"
             onClick={closeMenu}
-            className={`absolute inset-0 size-full cursor-default bg-navy/55 backdrop-blur-sm transition-opacity duration-400 ease-out motion-reduce:transition-none ${
-              visible ? 'opacity-100' : 'opacity-0'
-            }`}
+            className={`absolute inset-0 size-full cursor-default bg-navy/55 backdrop-blur-sm transition-opacity duration-400 ease-out motion-reduce:transition-none ${visible ? 'opacity-100' : 'opacity-0'
+              }`}
           />
 
           {/* Drawer */}
@@ -341,16 +338,14 @@ function MobileMenu({ active }) {
             aria-modal="true"
             aria-labelledby="mobile-menu-title"
             style={{ transitionTimingFunction: EASE }}
-            className={`absolute inset-y-0 right-0 z-10 flex h-dvh w-[min(88vw,420px)] max-w-full flex-col rounded-l-3xl bg-white shadow-2xl transition-transform duration-[420ms] motion-reduce:transition-none ${
-              visible ? 'translate-x-0' : 'translate-x-full'
-            }`}
+            className={`absolute inset-y-0 right-0 z-10 flex h-dvh w-[min(88vw,420px)] max-w-full flex-col rounded-l-3xl bg-white shadow-2xl transition-transform duration-[420ms] motion-reduce:transition-none ${visible ? 'translate-x-0' : 'translate-x-full'
+              }`}
           >
             <div className="flex shrink-0 items-center justify-between border-b border-line px-5 py-5">
               <div
                 style={stagger(0)}
-                className={`transition-all duration-500 motion-reduce:transition-none ${
-                  visible ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'
-                }`}
+                className={`transition-all duration-500 motion-reduce:transition-none ${visible ? 'translate-y-0 opacity-100' : '-translate-y-2 opacity-0'
+                  }`}
               >
                 <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-signal">
                   24 Journalism
@@ -386,11 +381,10 @@ function MobileMenu({ active }) {
                   to="/"
                   onClick={closeMenu}
                   aria-current={!active ? 'page' : undefined}
-                  className={`mb-2 flex items-center rounded-xl px-4 py-3.5 text-sm font-semibold transition-colors ${
-                    !active
-                      ? 'bg-navy !text-white'
-                      : 'bg-fog text-ink hover:bg-slate-200'
-                  }`}
+                  className={`mb-2 flex items-center rounded-xl px-4 py-3.5 text-sm font-semibold transition-colors ${!active
+                    ? 'bg-navy !text-white'
+                    : 'bg-fog text-ink hover:bg-slate-200'
+                    }`}
                 >
                   Home
                 </Link>
@@ -404,8 +398,8 @@ function MobileMenu({ active }) {
               </p>
 
               <div className="space-y-1">
-                {CATEGORIES.map((category, index) => {
-                  const selected = active === category.toLowerCase();
+                {categories.map((category, index) => {
+                  const selected = active === category.slug.toLowerCase();
 
                   return (
                     <div
@@ -414,19 +408,20 @@ function MobileMenu({ active }) {
                       className={`transition-all duration-500 motion-reduce:transition-none ${itemMotion}`}
                     >
                       <Link
-                        to={'/?category=' + encodeURIComponent(category.toLowerCase())}
+                        to={
+                          '/?category=' +
+                          encodeURIComponent(category.slug)
+                        }
                         onClick={closeMenu}
                         aria-current={selected ? 'page' : undefined}
-                        className={`group flex min-w-0 items-center gap-3 rounded-xl px-4 py-3 text-[13px] transition-colors duration-200 ${
-                          selected
-                            ? 'bg-navy !text-white shadow-sm'
-                            : 'text-ink-2 hover:bg-fog hover:text-ink'
-                        }`}
+                        className={`group flex min-w-0 items-center gap-3 rounded-xl px-4 py-3 text-[13px] transition-colors duration-200 ${selected
+                          ? 'bg-navy !text-white shadow-sm'
+                          : 'text-ink-2 hover:bg-fog hover:text-ink'
+                          }`}
                       >
                         <span
-                          className={`shrink-0 text-[10px] font-semibold tabular-nums ${
-                            selected ? 'text-white/60' : 'text-slate-400'
-                          }`}
+                          className={`shrink-0 text-[10px] font-semibold tabular-nums ${selected ? 'text-white/60' : 'text-slate-400'
+                            }`}
                         >
                           {String(index + 1).padStart(2, '0')}
                         </span>
@@ -435,11 +430,10 @@ function MobileMenu({ active }) {
                         </span>
                         <ArrowUpRight
                           size={14}
-                          className={`shrink-0 transition-all duration-200 ${
-                            selected
-                              ? 'opacity-70'
-                              : '-translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-60'
-                          }`}
+                          className={`shrink-0 transition-all duration-200 ${selected
+                            ? 'opacity-70'
+                            : '-translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-60'
+                            }`}
                         />
                       </Link>
                     </div>
@@ -463,13 +457,14 @@ function MobileMenu({ active }) {
 /* ------------------------------------------------------------------ */
 /*  DESKTOP "MORE" DROPDOWN                                            */
 /* ------------------------------------------------------------------ */
-function MoreMenu({ active }) {
+function MoreMenu({ active, categories = [] }) {
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef(null);
   const buttonRef = useRef(null);
   const { mounted, visible } = usePresence(open, 220);
-  const extraCategories = CATEGORIES.slice(DESKTOP_CATEGORY_COUNT);
-
+  const extraCategories = categories.slice(
+    DESKTOP_CATEGORY_COUNT
+  );
   useEffect(() => {
     if (!open) return undefined;
 
@@ -498,7 +493,8 @@ function MoreMenu({ active }) {
   if (!extraCategories.length) return null;
 
   const extraCategoryIsActive = extraCategories.some(
-    (category) => active === category.toLowerCase()
+    (category) =>
+      active === category.slug.toLowerCase()
   );
 
   return (
@@ -509,11 +505,10 @@ function MoreMenu({ active }) {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-haspopup="true"
-        className={`relative ml-1 inline-flex items-center gap-1 rounded-full border px-3 py-2 text-[11px] font-semibold transition-all duration-200 ${
-          open || extraCategoryIsActive
-            ? 'border-navy bg-navy !text-white shadow-sm'
-            : 'border-line text-ink-2 hover:border-navy/30 hover:bg-fog hover:text-ink'
-        }`}
+        className={`relative ml-1 inline-flex items-center gap-1 rounded-full border px-3 py-2 text-[11px] font-semibold transition-all duration-200 ${open || extraCategoryIsActive
+          ? 'border-navy bg-navy !text-white shadow-sm'
+          : 'border-line text-ink-2 hover:border-navy/30 hover:bg-fog hover:text-ink'
+          }`}
       >
         More
         <ChevronDown
@@ -526,11 +521,10 @@ function MoreMenu({ active }) {
       {mounted && (
         <div
           style={{ transitionTimingFunction: EASE }}
-          className={`absolute right-0 top-full z-50 mt-3 w-[min(540px,calc(100vw-2rem))] origin-top-right transition-all duration-[220ms] motion-reduce:transition-none ${
-            visible
-              ? 'translate-y-0 scale-100 opacity-100'
-              : 'pointer-events-none -translate-y-2 scale-[0.97] opacity-0'
-          }`}
+          className={`absolute right-0 top-full z-50 mt-3 w-[min(540px,calc(100vw-2rem))] origin-top-right transition-all duration-[220ms] motion-reduce:transition-none ${visible
+            ? 'translate-y-0 scale-100 opacity-100'
+            : 'pointer-events-none -translate-y-2 scale-[0.97] opacity-0'
+            }`}
         >
           {/* Caret */}
           <span
@@ -560,8 +554,7 @@ function MoreMenu({ active }) {
               className="grid max-h-[min(54vh,420px)] grid-cols-2 gap-x-2 gap-y-0.5 overflow-y-auto p-3"
             >
               {extraCategories.map((category, index) => {
-                const selected = active === category.toLowerCase();
-
+                const selected = active === category.slug.toLowerCase();
                 return (
                   <div
                     key={category}
@@ -569,38 +562,38 @@ function MoreMenu({ active }) {
                       transitionDelay: visible ? `${60 + index * 22}ms` : '0ms',
                       transitionTimingFunction: EASE,
                     }}
-                    className={`transition-all duration-300 motion-reduce:transition-none ${
-                      visible ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0'
-                    }`}
+                    className={`transition-all duration-300 motion-reduce:transition-none ${visible ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0'
+                      }`}
                   >
                     <Link
-                      to={'/?category=' + encodeURIComponent(category.toLowerCase())}
+                      key={category.id || category.slug}
+                      to={
+                        '/?category=' +
+                        encodeURIComponent(category.slug)
+                      }
                       onClick={() => setOpen(false)}
                       aria-current={selected ? 'page' : undefined}
-                      className={`group relative flex items-center justify-between gap-2 rounded-lg px-3.5 py-2.5 text-[13px] font-medium transition-colors duration-200 ${
-                        selected
-                          ? 'bg-fog text-signal'
-                          : 'text-ink-2 hover:bg-fog hover:text-ink'
-                      }`}
+                      className={`group relative flex items-center justify-between gap-2 rounded-lg px-3.5 py-2.5 text-[13px] font-medium transition-colors duration-200 ${selected
+                        ? 'bg-fog text-signal'
+                        : 'text-ink-2 hover:bg-fog hover:text-ink'
+                        }`}
                     >
                       <span className="flex min-w-0 items-center gap-2.5">
                         <span
-                          className={`size-1.5 shrink-0 rounded-full transition-all duration-200 ${
-                            selected
-                              ? 'bg-signal'
-                              : 'bg-slate-300 group-hover:scale-125 group-hover:bg-signal'
-                          }`}
+                          className={`size-1.5 shrink-0 rounded-full transition-all duration-200 ${selected
+                            ? 'bg-signal'
+                            : 'bg-slate-300 group-hover:scale-125 group-hover:bg-signal'
+                            }`}
                         />
-                        <span className="truncate">{category}</span>
+                        <span className="truncate">{category.name}</span>
                       </span>
 
                       <ArrowUpRight
                         size={14}
-                        className={`shrink-0 transition-all duration-200 ${
-                          selected
-                            ? 'opacity-70'
-                            : '-translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-60'
-                        }`}
+                        className={`shrink-0 transition-all duration-200 ${selected
+                          ? 'opacity-70'
+                          : '-translate-x-1 opacity-0 group-hover:translate-x-0 group-hover:opacity-60'
+                          }`}
                       />
                     </Link>
                   </div>
@@ -628,22 +621,47 @@ function MoreMenu({ active }) {
   );
 }
 
-function CategoryMenu({ active, mobile = false }) {
-  return mobile ? <MobileMenu active={active} /> : <MoreMenu active={active} />;
+function CategoryMenu({
+  active,
+  mobile = false,
+  categories = [],
+}) {
+  return mobile ? (
+    <MobileMenu
+      active={active}
+      categories={categories}
+    />
+  ) : (
+    <MoreMenu
+      active={active}
+      categories={categories}
+    />
+  );
 }
 
 export default function Header() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [logoOk, setLogoOk] = useState(true);
+
   const [params] = useSearchParams();
+
   const active = params.get('category');
-  const mainCategories = CATEGORIES.slice(0, DESKTOP_CATEGORY_COUNT);
+
+  const {
+    categories = [],
+  } = usePublicCategories({
+    navigationOnly: true,
+  });
+
+  const mainCategories = categories.slice(
+    0,
+    DESKTOP_CATEGORY_COUNT
+  );
 
   const categoryClass = (selected) =>
-    `shrink-0 rounded-full px-2.5 py-2 text-[11px] font-semibold transition-all duration-200 ${
-      selected
-        ? 'bg-navy !text-white shadow-sm'
-        : 'text-ink-2 hover:bg-fog hover:text-ink'
+    `shrink-0 rounded-full px-2.5 py-2 text-[11px] font-semibold transition-all duration-200 ${selected
+      ? 'bg-navy !text-white shadow-sm'
+      : 'text-ink-2 hover:bg-fog hover:text-ink'
     }`;
 
   return (
@@ -688,22 +706,29 @@ export default function Header() {
                 </Link>
 
                 {mainCategories.map((category) => {
-                  const selected = active === category.toLowerCase();
+                  const selected =
+                    active === category.slug.toLowerCase();
 
                   return (
                     <Link
-                      key={category}
-                      to={'/?category=' + encodeURIComponent(category.toLowerCase())}
+                      key={category.id || category.slug}
+                      to={
+                        '/?category=' +
+                        encodeURIComponent(category.slug)
+                      }
                       aria-current={selected ? 'page' : undefined}
                       className={categoryClass(selected)}
                     >
-                      {category}
+                      {category.name}
                     </Link>
                   );
                 })}
 
-                {CATEGORIES.length > DESKTOP_CATEGORY_COUNT && (
-                  <CategoryMenu active={active} />
+                {categories.length > DESKTOP_CATEGORY_COUNT && (
+                  <CategoryMenu
+                    active={active}
+                    categories={categories}
+                  />
                 )}
               </div>
             </nav>
@@ -743,8 +768,11 @@ export default function Header() {
             </Link>
 
             <div className="flex shrink-0 items-center gap-2">
-              <CategoryMenu active={active} mobile />
-
+              <CategoryMenu
+                active={active}
+                mobile
+                categories={categories}
+              />
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}

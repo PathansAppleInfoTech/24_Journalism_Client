@@ -6,8 +6,8 @@ import SectionHead from '../common/SectionHead';
 import SearchResultCard from './SearchResultCard';
 import Ad from '../common/Ad';
 
-import { CATEGORIES } from '../../data/categories';
-import { ADVERTISEMENTS } from '../../data/sample';
+import usePublicCategories from '../../hooks/usePublicCategories';
+import usePublicAdvertisements from '../../hooks/usePublicAdvertisements';
 import {
     buildIndex,
     searchArticles,
@@ -68,31 +68,40 @@ function describe(view) {
     };
 }
 
-function TopicLinks({ category }) {
+function TopicLinks({ category, categories = [] }) {
     return (
-        <section aria-label="Browse news categories" className="border-b border-line pb-4">
+        <section
+            aria-label="Browse news categories"
+            className="border-b border-line pb-4"
+        >
             <div className="mb-3 flex items-center gap-2">
                 <TrendingUp size={14} className="text-signal" />
+
                 <h2 className="text-[10px] font-bold uppercase tracking-[0.16em] text-steel">
                     Browse sections
                 </h2>
             </div>
 
             <div className="no-scrollbar -mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1">
-                {CATEGORIES.map((name) => {
-                    const active = category.toLowerCase() === name.toLowerCase();
+                {categories.map((item) => {
+                    const active =
+                        category.toLowerCase() ===
+                        item.slug.toLowerCase();
 
                     return (
                         <Link
-                            key={name}
-                            to={'/?category=' + encodeURIComponent(name.toLowerCase())}
+                            key={item.id || item.slug}
+                            to={
+                                '/?category=' +
+                                encodeURIComponent(item.slug)
+                            }
                             aria-current={active ? 'page' : undefined}
                             className={`shrink-0 snap-start rounded-full px-3.5 py-2 text-[11px] font-semibold transition-all duration-200 ${active
-                                    ? 'bg-navy !text-white shadow-sm'
-                                    : 'border border-line bg-white text-ink-2 hover:border-navy hover:bg-fog hover:text-ink'
+                                ? 'bg-navy !text-white shadow-sm'
+                                : 'border border-line bg-white text-ink-2 hover:border-navy hover:bg-fog hover:text-ink'
                                 }`}
                         >
-                            {name}
+                            {item.name}
                         </Link>
                     );
                 })}
@@ -101,7 +110,7 @@ function TopicLinks({ category }) {
     );
 }
 
-function PageIntro({ q, category, view }) {
+function PageIntro({ q, category, view, categories = [] }) {
     const isCategory = Boolean(category && !q);
     const heading = q
         ? `Results for “${q}”`
@@ -134,8 +143,12 @@ function PageIntro({ q, category, view }) {
             </div>
 
             {/* Recent searches live in the header search modal. */}
-            {q && <TopicLinks category={category} />}
-        </header>
+            {q && (
+                <TopicLinks
+                    category={category}
+                    categories={categories}
+                />
+            )}        </header>
     );
 }
 
@@ -155,11 +168,6 @@ function MoreButton({ remaining, onClick }) {
     );
 }
 
-const SEARCH_ADS = ADVERTISEMENTS.filter(
-    (ad) =>
-        ad?.is_active &&
-        ['search_banner', 'homepage_banner'].includes(ad.placement)
-);
 
 export default function SearchResults({
     items = [],
@@ -167,6 +175,27 @@ export default function SearchResults({
     q = '',
     category = '',
 }) {
+
+    const { categories = [] } = usePublicCategories();
+
+    const {
+        advertisements: searchAdvertisements = [],
+    } = usePublicAdvertisements([
+        'search_banner',
+        'homepage_banner',
+    ]);
+
+    console.log(searchAdvertisements)
+
+    const searchAd = searchAdvertisements[0] || null;
+
+    const categoryName =
+        categories.find(
+            (item) =>
+                item.slug.toLowerCase() === category.toLowerCase() ||
+                item.name.toLowerCase() === category.toLowerCase()
+        )?.name || category;
+
     const [filter, setFilter] = useState('all');
     const [morePrimary, setMorePrimary] = useState(0);
     const [moreSecondary, setMoreSecondary] = useState(0);
@@ -199,7 +228,7 @@ export default function SearchResults({
         }
 
         if (category) {
-            const found = categoryFeed(items, category);
+            const found = categoryFeed(items, categoryName);
             const exact = found.exact || [];
 
             return {
@@ -241,8 +270,12 @@ export default function SearchResults({
     if (loading && !items.length) {
         return (
             <div className="space-y-8">
-                <PageIntro q={q} category={category} view={view} />
-                <p className="py-12 text-center text-sm text-steel">Finding the latest stories…</p>
+                <PageIntro
+                    q={q}
+                    category={category}
+                    view={view}
+                    categories={categories}
+                />                <p className="py-12 text-center text-sm text-steel">Finding the latest stories…</p>
             </div>
         );
     }
@@ -250,8 +283,12 @@ export default function SearchResults({
     if (!items.length) {
         return (
             <div className="space-y-8">
-                <PageIntro q={q} category={category} view={view} />
-                <div className="rounded-xl border border-line bg-white px-5 py-14 text-center">
+                <PageIntro
+                    q={q}
+                    category={category}
+                    view={view}
+                    categories={categories}
+                />                <div className="rounded-xl border border-line bg-white px-5 py-14 text-center">
                     <h2 className="font-serif text-xl font-bold text-ink">Stories are being updated</h2>
                     <p className="mt-2 text-sm text-steel">Please check back shortly for fresh coverage.</p>
                 </div>
@@ -274,17 +311,15 @@ export default function SearchResults({
     const secondaryRemaining = Math.max(0, secondary.length - 3 - restSecondary.length);
 
     const visiblePrimary = Math.min(primary.length, (lead ? 1 : 0) + side.length + restPrimary.length);
-    const primaryAd = SEARCH_ADS[0];
-    const secondaryAd = SEARCH_ADS[1];
-    const searchAd =
-        ADVERTISEMENTS.find((ad) => ad.placement === 'search_banner') ||
-        ADVERTISEMENTS.find((ad) => ad.placement === 'homepage_banner');
 
-    // Only use a second slot when a separate active advert is available.
 
     const intro = (
-        <PageIntro q={q} category={category} view={view} />
-    );
+        <PageIntro
+            q={q}
+            category={category}
+            view={view}
+            categories={categories}
+        />);
 
     return (
         <div className="space-y-9 sm:space-y-11">
@@ -307,8 +342,8 @@ export default function SearchResults({
                                 setMoreSecondary(0);
                             }}
                             className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-colors ${filter === pill.key
-                                    ? 'bg-navy !text-white shadow-sm'
-                                    : 'bg-fog text-ink-2 hover:bg-line hover:text-ink'
+                                ? 'bg-navy !text-white shadow-sm'
+                                : 'bg-fog text-ink-2 hover:bg-line hover:text-ink'
                                 }`}
                         >
                             {pill.label}

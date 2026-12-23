@@ -1,62 +1,102 @@
-
 import { useEffect, useState } from 'react';
+import { getPublicArticles } from '../services/publicContentService';
 
-import axiosInstance from '../api/axiosInstance';
-import { SAMPLE_ARTICLES } from '../data/sample';
+function normalizeArticle(article) {
+  return {
+    ...article,
 
-const sampleFor = (q, category) => {
-  return SAMPLE_ARTICLES.filter((article) => {
-    const matchesCategory =
-      !category ||
-      (article.category || '').toLowerCase() === category.toLowerCase();
+    id: article.id,
+    slug: article.slug,
+    title: article.title,
 
-    const matchesQuery =
-      !q ||
-      (article.title || '').toLowerCase().includes(q.toLowerCase());
+    category: article.category || 'News',
+    category_slug: article.category_slug || '',
 
-    return matchesCategory && matchesQuery;
-  });
-};
+    author: article.author || '24 Journalism',
 
-export default function useArticles({ q = '', category = '' } = {}) {
-  const [items, setItems] = useState(() => sampleFor(q, category));
+    featured_image:
+      article.featured_image ||
+      article.featured_image_thumb ||
+      '',
+
+    published_at:
+      article.published_at ||
+      article.created_at ||
+      null,
+
+    views: Number(
+      article.views_count ??
+      article.views ??
+      0
+    ),
+
+    is_featured: Boolean(article.is_featured),
+    is_breaking: Boolean(article.is_breaking),
+    is_trending: Boolean(article.is_trending),
+  };
+}
+
+function extractArticles(response) {
+  const data = response?.data;
+
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.items)) return data.items;
+  if (Array.isArray(data?.data?.items)) return data.data.items;
+
+  return [];
+}
+
+export default function useArticles({
+  q = '',
+  category = '',
+  limit = 50,
+  sort = 'recent',
+} = {}) {
+  const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
 
     const fetchArticles = async () => {
       setLoading(true);
+      setError('');
 
       try {
-        const params = {
-          limit: 30,
-          ...(q ? { q } : {}),
-          ...(category ? { category } : {}),
-        };
+        const response = await getPublicArticles(
+          {
+            page: 1,
+            limit: Math.min(Number(limit) || 50, 50),
+            sort,
+            ...(q.trim() ? { q: q.trim() } : {}),
+            ...(category ? { category } : {}),
+          },
+          {
+            signal: controller.signal,
+          }
+        );
 
-        const response = await axiosInstance.get('/articles', {
-          params,
-          signal: controller.signal,
-        });
-
-        const data = response.data;
-
-        if (Array.isArray(data)) {
-          setItems(
-            data.length || q || category
-              ? data
-              : SAMPLE_ARTICLES
-          );
-        } else {
-          setItems(sampleFor(q, category));
-        }
-      } catch (error) {
         if (controller.signal.aborted) return;
 
-        console.error('Failed to fetch articles:', error);
+        const articles = extractArticles(response);
 
-        setItems(sampleFor(q, category));
+        setItems(articles.map(normalizeArticle));
+      } catch (err) {
+        if (
+          controller.signal.aborted ||
+          err?.code === 'ERR_CANCELED'
+        ) {
+          return;
+        }
+
+        console.error('Failed to fetch public articles:', err);
+
+        setItems([]);
+        setError(
+          err?.response?.data?.message ||
+          'Unable to load the latest news.'
+        );
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
@@ -67,10 +107,11 @@ export default function useArticles({ q = '', category = '' } = {}) {
     fetchArticles();
 
     return () => controller.abort();
-  }, [q, category]);
+  }, [q, category, limit, sort]);
 
   return {
     items,
     loading,
+    error,
   };
 }

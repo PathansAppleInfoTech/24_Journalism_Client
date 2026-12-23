@@ -48,7 +48,7 @@ export default function StoryViewer({ stories, startIndex, onClose, onSeen }) {
       <div onClick={(e) => e.stopPropagation()}
         className="relative aspect-[9/16] h-[min(100dvh,860px)] max-w-full overflow-hidden bg-navy md:rounded-xl"
         onPointerDown={() => setPaused(true)} onPointerUp={() => setPaused(false)} onPointerLeave={() => setPaused(false)}>
-        <img key={`${si}-${pi}`} src={slide.image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <img key={`${si}-${pi}`} src={slide.image} alt="" className="absolute inset-0 h-full w-full object-contain" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/80" />
 
         {/* progress bars */}
