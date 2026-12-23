@@ -426,7 +426,7 @@ function MobileMenu({ active, categories = [] }) {
                           {String(index + 1).padStart(2, '0')}
                         </span>
                         <span className="min-w-0 flex-1 truncate font-medium">
-                          {category}
+                          {category.name}
                         </span>
                         <ArrowUpRight
                           size={14}
