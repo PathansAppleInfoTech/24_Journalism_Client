@@ -147,6 +147,7 @@ export default function Home() {
     )
     .slice(0, 5);
 
+
   return (
     <Layout tickerItems={resolvedItems}>
       <div className="wrap py-6 lg:py-9">

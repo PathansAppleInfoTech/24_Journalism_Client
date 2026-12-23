@@ -96,9 +96,13 @@ export const updateAdminArticle = async (id, payload) => {
 // ARTICLE TAG ASSOCIATIONS
 // ==========================================
 
+// ==========================================
+// ARTICLE TAG ASSOCIATIONS
+// ==========================================
+
 export const getArticleTags = async (articleId, options = {}) => {
   const response = await axiosInstance.get(
-    `/admin/article-tags/${articleId}`,
+    `/admin/article-tags/${articleId}/tags`,
     {
       signal: options.signal,
     }
@@ -109,7 +113,7 @@ export const getArticleTags = async (articleId, options = {}) => {
 
 export const replaceArticleTags = async (articleId, tagIds) => {
   const response = await axiosInstance.put(
-    `/admin/article-tags/${articleId}`,
+    `/admin/article-tags/${articleId}/tags`,
     {
       tag_ids: tagIds,
     }
@@ -117,7 +121,6 @@ export const replaceArticleTags = async (articleId, tagIds) => {
 
   return response.data;
 };
-
 // ==========================================
 // EDITORIAL WORKFLOW
 // ==========================================
