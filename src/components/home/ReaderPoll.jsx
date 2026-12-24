@@ -4,6 +4,41 @@ import { Check, LoaderCircle } from 'lucide-react';
 import SectionHead from '../common/SectionHead';
 import usePublicReaderPoll from '../../hooks/usePublicReaderPoll';
 
+function getTextLength(value) {
+  const text = String(value || '').trim().normalize('NFC');
+
+  if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+    const segmenter = new Intl.Segmenter('ml', {
+      granularity: 'grapheme',
+    });
+
+    return Array.from(segmenter.segment(text)).length;
+  }
+
+  return Array.from(text.replace(/\p{M}/gu, '')).length;
+}
+
+function getPollQuestionFontSize(question) {
+  const length = getTextLength(question);
+
+  if (length > 120) return '15px';
+  if (length > 90) return '16px';
+  if (length > 65) return '17px';
+
+  return '18px';
+}
+
+function getPollOptionFontSize(option) {
+  const length = getTextLength(option);
+
+  if (length > 70) return '13px';
+  if (length > 50) return '13.5px';
+  if (length > 30) return '14px';
+
+  return '15px';
+}
+
+
 export default function ReaderPoll() {
   const {
     poll,
@@ -54,7 +89,12 @@ export default function ReaderPoll() {
     <section aria-label="Reader poll">
       <SectionHead title="Reader poll" compact />
 
-      <p className="mb-4 font-serif text-lg font-semibold leading-snug text-ink">
+      <p
+        style={{
+          fontSize: getPollQuestionFontSize(poll.question),
+        }}
+        className="mb-4 font-serif font-semibold leading-[1.5] text-ink"
+      >
         {poll.question}
       </p>
 
@@ -78,9 +118,8 @@ export default function ReaderPoll() {
                 className="relative overflow-hidden rounded-full bg-fog"
               >
                 <div
-                  className={`absolute inset-y-0 left-0 transition-[width] duration-700 ease-out ${
-                    mine ? 'bg-signal/25' : 'bg-slate-200'
-                  }`}
+                  className={`absolute inset-y-0 left-0 transition-[width] duration-700 ease-out ${mine ? 'bg-signal/25' : 'bg-slate-200'
+                    }`}
                   style={{
                     width: `${Math.min(percentage, 100)}%`,
                   }}
@@ -88,11 +127,10 @@ export default function ReaderPoll() {
 
                 <div className="relative flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                   <span
-                    className={`flex items-center gap-1.5 ${
-                      mine
-                        ? 'font-bold text-ink'
-                        : 'text-ink-2'
-                    }`}
+                    className={`flex items-center gap-1.5 ${mine
+                      ? 'font-bold text-ink'
+                      : 'text-ink-2'
+                      }`}
                   >
                     {mine && (
                       <Check
@@ -101,8 +139,13 @@ export default function ReaderPoll() {
                       />
                     )}
 
-                    {option.label}
-                  </span>
+                    <span
+                      style={{
+                        fontSize: getPollOptionFontSize(option.label),
+                      }}
+                    >
+                      {option.label}
+                    </span>                  </span>
 
                   <span className="font-semibold tabular-nums text-ink">
                     {`${Number(percentage).toFixed(
@@ -122,8 +165,13 @@ export default function ReaderPoll() {
               disabled={voting}
               className="flex min-h-10 items-center justify-between gap-3 rounded-full border border-line px-4 py-2.5 text-left text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-ink hover:text-white disabled:cursor-wait disabled:opacity-60"
             >
-              <span>{option.label}</span>
-
+              <span
+                style={{
+                  fontSize: getPollOptionFontSize(option.label),
+                }}
+              >
+                {option.label}
+              </span>
               {selectedOption === option.id && voting && (
                 <LoaderCircle
                   size={16}

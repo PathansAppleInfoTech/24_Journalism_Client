@@ -3,6 +3,59 @@ import { FALLBACK_IMAGE } from '../../data/sample';
 import { timeAgo } from '../../utils/format';
 import SaveButton from './SaveButton';
 
+function getHeadlineFontSize(title, variant = 'media', large = false) {
+  const text = String(title || '').trim().normalize('NFC');
+
+  let length;
+
+  if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+    const segmenter = new Intl.Segmenter('ml', {
+      granularity: 'grapheme',
+    });
+
+    length = Array.from(segmenter.segment(text)).length;
+  } else {
+    length = Array.from(text.replace(/\p{M}/gu, '')).length;
+  }
+
+  const sizes = {
+    lead: large
+      ? { min: 18, max: 32, fluid: 2.5 }
+      : { min: 16, max: 25, fluid: 2.1 },
+
+    overlay: { min: 19, max: 30, fluid: 2.5 },
+
+    row: large
+      ? { min: 14, max: 21, fluid: 1.8 }
+      : { min: 13, max: 17, fluid: 1.5 },
+
+    text: { min: 13, max: 17, fluid: 1.5 },
+
+    compact: { min: 14, max: 18, fluid: 1.7 },
+
+    media: { min: 15, max: 21, fluid: 1.9 },
+  };
+
+  const config = sizes[variant] || sizes.media;
+
+  let scale = 0.90;
+
+  if (length > 110) {
+    scale = 0.64;
+  } else if (length > 90) {
+    scale = 0.70;
+  } else if (length > 70) {
+    scale = 0.76;
+  } else if (length > 50) {
+    scale = 0.83;
+  }
+
+  const minSize = Math.max(12.5, config.min * scale);
+  const maxSize = Math.max(minSize + 1, config.max * scale);
+  const fluidSize = config.fluid * scale;
+
+  return `clamp(${minSize.toFixed(1)}px, ${fluidSize.toFixed(2)}vw, ${maxSize.toFixed(1)}px)`;
+}
 // CATEGORY TAG
 export function Tag({ children, solid = false, light = false }) {
   if (solid) {
@@ -15,9 +68,8 @@ export function Tag({ children, solid = false, light = false }) {
 
   return (
     <span
-      className={`w-fit text-[13px] font-bold capitalize ${
-        light ? 'text-white/85' : 'text-signal'
-      }`}
+      className={`w-fit text-[13px] font-bold capitalize ${light ? 'text-white/85' : 'text-signal'
+        }`}
     >
       {children}
     </span>
@@ -90,11 +142,10 @@ export default function NewsCard({
           <Tag>{category}</Tag>
 
           <h2
-            className={`font-serif font-bold leading-[1.1] tracking-tight text-ink ${
-              large
-                ? 'text-[1.9rem] sm:text-4xl lg:text-[2.6rem]'
-                : 'text-2xl sm:text-[1.9rem]'
-            }`}
+            style={{
+              fontSize: getHeadlineFontSize(item.title, 'lead', large),
+            }}
+            className="font-serif font-bold leading-[1.15] tracking-tight text-ink"
           >
             <Link to={to} className={`${stretch} ${titleHover}`}>
               {item.title}
@@ -136,8 +187,12 @@ export default function NewsCard({
         <div className="grid w-full gap-3 p-6 sm:p-9">
           <Tag solid>{category}</Tag>
 
-          <h3 className="max-w-[26ch] font-serif text-3xl font-bold leading-[1.1] tracking-tight !text-white sm:text-4xl lg:text-[2.7rem]">
-            <Link to={to} className={`${stretch} ${titleHover} !text-white`}>
+          <h3
+            style={{
+              fontSize: getHeadlineFontSize(item.title, 'overlay'),
+            }}
+            className="max-w-[26ch] font-serif font-bold leading-[1.15] tracking-tight !text-white"
+          >            <Link to={to} className={`${stretch} ${titleHover} !text-white`}>
               {item.title}
             </Link>
           </h3>
@@ -160,19 +215,19 @@ export default function NewsCard({
   if (variant === 'row') {
     return (
       <article
-        className={`group relative grid items-start gap-4 border-b border-line py-5 first:pt-0 last:border-b-0 ${
-          large
-            ? 'grid-cols-[minmax(0,1fr)_120px] sm:grid-cols-[minmax(0,1fr)_220px] sm:gap-6'
-            : 'grid-cols-[minmax(0,1fr)_104px] sm:grid-cols-[minmax(0,1fr)_130px]'
-        }`}
+        className={`group relative grid items-start gap-4 border-b border-line py-5 first:pt-0 last:border-b-0 ${large
+          ? 'grid-cols-[minmax(0,1fr)_120px] sm:grid-cols-[minmax(0,1fr)_220px] sm:gap-6'
+          : 'grid-cols-[minmax(0,1fr)_104px] sm:grid-cols-[minmax(0,1fr)_130px]'
+          }`}
       >
         <div className="flex min-w-0 flex-col items-start gap-2">
           <Tag>{category}</Tag>
 
           <h3
-            className={`font-serif font-bold leading-snug tracking-tight text-ink ${
-              large ? 'text-lg sm:text-2xl' : 'text-[16px] sm:text-[17px]'
-            }`}
+            style={{
+              fontSize: getHeadlineFontSize(item.title, 'row', large),
+            }}
+            className="font-serif font-bold leading-snug tracking-tight text-ink"
           >
             <Link to={to} className={`${stretch} ${titleHover}`}>
               {item.title}
@@ -201,8 +256,12 @@ export default function NewsCard({
       <article className="group relative flex flex-col gap-1.5 border-b border-line py-4 first:pt-0 last:border-b-0">
         <Tag>{category}</Tag>
 
-        <h3 className="font-serif text-[17px] font-semibold leading-snug tracking-tight text-ink">
-          <Link to={to} className={`${stretch} ${titleHover}`}>
+        <h3
+          style={{
+            fontSize: getHeadlineFontSize(item.title, 'text'),
+          }}
+          className="font-serif font-semibold leading-snug tracking-tight text-ink"
+        >          <Link to={to} className={`${stretch} ${titleHover}`}>
             {item.title}
           </Link>
         </h3>
@@ -223,8 +282,12 @@ export default function NewsCard({
         <div className="mt-3 flex flex-1 flex-col gap-1.5">
           <Tag>{category}</Tag>
 
-          <h3 className="font-serif text-[17px] font-bold leading-snug tracking-tight text-ink">
-            <Link to={to} className={`${stretch} ${titleHover}`}>
+          <h3
+            style={{
+              fontSize: getHeadlineFontSize(item.title, 'compact'),
+            }}
+            className="font-serif font-bold leading-snug tracking-tight text-ink"
+          >            <Link to={to} className={`${stretch} ${titleHover}`}>
               {item.title}
             </Link>
           </h3>
@@ -247,8 +310,12 @@ export default function NewsCard({
       <div className="mt-4 flex flex-1 flex-col gap-2">
         <Tag>{category}</Tag>
 
-        <h3 className="font-serif text-xl font-bold leading-snug tracking-tight text-ink">
-          <Link to={to} className={`${stretch} ${titleHover}`}>
+        <h3
+          style={{
+            fontSize: getHeadlineFontSize(item.title, 'media'),
+          }}
+          className="font-serif font-bold leading-snug tracking-tight text-ink"
+        >          <Link to={to} className={`${stretch} ${titleHover}`}>
             {item.title}
           </Link>
         </h3>

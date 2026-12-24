@@ -68,6 +68,7 @@ import {
 
 const INITIAL_FORM = {
   title: "",
+  slug: "",
   subtitle: "",
   excerpt: "",
   category_id: "",
@@ -195,15 +196,28 @@ function getContentData(article) {
   };
 }
 
+function generateEnglishSlug(value) {
+  return String(value || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 function buildPayload(form, blocks, contentMode, legacyContent, featuredMedia) {
   const payload = {
     title: form.title.trim(),
+    slug: form.slug.trim(),
     subtitle: form.subtitle.trim() || null,
     excerpt: form.excerpt.trim() || null,
 
     category_id: form.category_id ? Number(form.category_id) : null,
 
-    featured_image_id: featuredMedia?.id ? Number(featuredMedia.id) : null,
+    featured_image_id: featuredMedia?.id
+      ? Number(featuredMedia.id)
+      : null,
 
     image_caption: form.image_caption.trim() || null,
     image_credit: form.image_credit.trim() || null,
@@ -233,6 +247,14 @@ function validateArticle(form, blocks, contentMode, legacyContent) {
 
   if (form.title.trim().length > 300) {
     return "Headline cannot exceed 300 characters.";
+  }
+
+  if (!form.slug.trim()) {
+    return "Article URL slug is required. Enter an English or Manglish slug.";
+  }
+
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(form.slug.trim().toLowerCase())) {
+    return "Use lowercase English letters, numbers and hyphens only in the URL slug.";
   }
 
   if (contentMode === "legacy") {
@@ -479,11 +501,10 @@ function ConfirmDialog({ dialog, onCancel }) {
           <button
             type="button"
             onClick={dialog.onConfirm}
-            className={`h-11 rounded-full px-6 text-[13.5px] font-bold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16181d] ${
-              dialog.tone === "brand"
-                ? "bg-[#ce2638] hover:bg-[#b51f30]"
-                : "bg-[#16181d] hover:bg-[#2a2e37]"
-            }`}
+            className={`h-11 rounded-full px-6 text-[13.5px] font-bold text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#16181d] ${dialog.tone === "brand"
+              ? "bg-[#ce2638] hover:bg-[#b51f30]"
+              : "bg-[#16181d] hover:bg-[#2a2e37]"
+              }`}
           >
             {dialog.confirmLabel}
           </button>
@@ -668,11 +689,10 @@ function CategorySelect({ categories, value, onChange, disabled }) {
                 role="option"
                 aria-selected={!value}
                 onClick={() => chooseCategory("")}
-                className={`flex min-h-10 w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] transition-colors ${
-                  !value
-                    ? "bg-[#fff0f2] font-bold text-[#ce2638]"
-                    : "text-[#626a76] hover:bg-[#f4f5f7] hover:text-[#16181d]"
-                }`}
+                className={`flex min-h-10 w-full items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] transition-colors ${!value
+                  ? "bg-[#fff0f2] font-bold text-[#ce2638]"
+                  : "text-[#626a76] hover:bg-[#f4f5f7] hover:text-[#16181d]"
+                  }`}
               >
                 <span>No category</span>
                 {!value && <Check size={15} strokeWidth={2.5} />}
@@ -688,11 +708,10 @@ function CategorySelect({ categories, value, onChange, disabled }) {
                     role="option"
                     aria-selected={selected}
                     onClick={() => chooseCategory(String(category.id))}
-                    className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-[13px] transition-colors ${
-                      selected
-                        ? "bg-[#fff0f2] font-bold text-[#ce2638]"
-                        : "text-[#343943] hover:bg-[#f4f5f7]"
-                    }`}
+                    className={`flex min-h-10 w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-[13px] transition-colors ${selected
+                      ? "bg-[#fff0f2] font-bold text-[#ce2638]"
+                      : "text-[#343943] hover:bg-[#f4f5f7]"
+                      }`}
                   >
                     <span className="min-w-0 truncate">{category.name}</span>
                     {selected && <Check size={15} className="shrink-0" strokeWidth={2.5} />}
@@ -747,6 +766,8 @@ export default function ArticleEditor() {
   const [pageError, setPageError] = useState("");
   const [dialog, setDialog] = useState(null);
 
+  const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
+
   const isLocked = LOCKED_STATUSES.includes(currentStatus);
   const isBusy = Boolean(action);
 
@@ -800,6 +821,7 @@ export default function ArticleEditor() {
 
           setForm({
             title: article.title || "",
+            slug: article.slug || "",
             subtitle: article.subtitle || "",
             excerpt: article.excerpt || "",
             category_id: article.category_id
@@ -861,10 +883,24 @@ export default function ArticleEditor() {
   ========================================== */
 
   const updateField = (field, value) => {
-    setForm((current) => ({
-      ...current,
-      [field]: value,
-    }));
+    setForm((current) => {
+      const updated = {
+        ...current,
+        [field]: value,
+      };
+
+      // Automatically generate a slug from English headlines.
+      // Never overwrite a manually entered slug.
+      if (
+        field === "title" &&
+        !articleId &&
+        !slugManuallyEdited
+      ) {
+        updated.slug = generateEnglishSlug(value);
+      }
+
+      return updated;
+    });
   };
 
   const toggleTag = (tagId) => {
@@ -1204,8 +1240,11 @@ export default function ArticleEditor() {
     );
   }
 
-  const seoUrl = form.canonical_url.trim() || "24journalism.com";
-
+  const seoUrl =
+    form.canonical_url.trim() ||
+    (form.slug
+      ? `24journalism.com/${form.slug}`
+      : "24journalism.com");
   return (
     <div className="flex w-full min-w-0 flex-col gap-6">
       <ConfirmDialog dialog={dialog} onCancel={closeDialog} />
@@ -1290,11 +1329,10 @@ export default function ArticleEditor() {
 
             <div className="mt-3 flex justify-end">
               <span
-                className={`rounded-full px-3 py-1 text-[12px] font-semibold ${
-                  form.title.length > 270
-                    ? "bg-[#fff0f2] text-[#ce2638]"
-                    : "bg-[#f4f5f7] text-[#7d8491]"
-                }`}
+                className={`rounded-full px-3 py-1 text-[12px] font-semibold ${form.title.length > 270
+                  ? "bg-[#fff0f2] text-[#ce2638]"
+                  : "bg-[#f4f5f7] text-[#7d8491]"
+                  }`}
               >
                 {form.title.length}/300
               </span>
@@ -1340,6 +1378,44 @@ export default function ArticleEditor() {
                   className={textareaClass}
                 />
               </Field>
+            </div>
+            <div className="mt-6">
+              <Field
+                label="URL Slug"
+                htmlFor="article-slug"
+                hint="Use English or Manglish. Example: malappuram-rain-alert"
+              >
+                <input
+                  id="article-slug"
+                  type="text"
+                  maxLength={180}
+                  disabled={isLocked}
+                  value={form.slug}
+                  onChange={(event) => {
+                    setSlugManuallyEdited(true);
+
+                    const value = event.target.value
+                      .toLowerCase()
+                      .replace(/[^a-z0-9-]+/g, "-")
+                      .replace(/-{2,}/g, "-")
+                      .replace(/^-+/g, "");
+
+                    updateField("slug", value);
+                  }}
+                  onBlur={() => {
+                    updateField(
+                      "slug",
+                      form.slug.replace(/-+$/g, "")
+                    );
+                  }}
+                  placeholder="malappuram-rain-alert"
+                  className={inputClass}
+                />
+              </Field>
+
+              <p className="mt-2 break-all text-[12px] text-[#8a909b]">
+                Preview: 24journalism.com/{form.slug || "your-news-slug"}
+              </p>
             </div>
           </section>
 
@@ -1620,14 +1696,12 @@ export default function ArticleEditor() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-3">
             <span
-              className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12.5px] font-bold ${
-                statusStyles[normalizeStatus(currentStatus)].pill
-              }`}
+              className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[12.5px] font-bold ${statusStyles[normalizeStatus(currentStatus)].pill
+                }`}
             >
               <i
-                className={`h-1.5 w-1.5 rounded-full ${
-                  statusStyles[normalizeStatus(currentStatus)].dot
-                }`}
+                className={`h-1.5 w-1.5 rounded-full ${statusStyles[normalizeStatus(currentStatus)].dot
+                  }`}
               />
               {getStatusLabel(currentStatus)}
             </span>

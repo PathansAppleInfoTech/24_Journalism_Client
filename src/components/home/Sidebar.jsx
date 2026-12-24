@@ -6,6 +6,28 @@ import SectionHead from '../common/SectionHead';
 import ReaderPoll from './ReaderPoll';
 
 import { FALLBACK_IMAGE } from '../../data/sample';
+function getSidebarHeadlineFontSize(title) {
+  const text = String(title || '').trim().normalize('NFC');
+
+  let length;
+
+  if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+    const segmenter = new Intl.Segmenter('ml', {
+      granularity: 'grapheme',
+    });
+
+    length = Array.from(segmenter.segment(text)).length;
+  } else {
+    length = Array.from(text.replace(/\p{M}/gu, '')).length;
+  }
+
+  if (length > 100) return '14px';
+  if (length > 80) return '14.5px';
+  if (length > 60) return '15px';
+  if (length > 40) return '15.5px';
+
+  return '16px';
+}
 
 export default function Sidebar({
   items = [],
@@ -45,15 +67,20 @@ export default function Sidebar({
                 </span>
 
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13px] font-bold capitalize text-signal">
+                  <span className="block text-[12px] font-bold capitalize text-signal">
                     {article.category || 'News'}
                   </span>
 
-                  <span className="mt-0.5 block font-serif text-[16px] font-semibold leading-snug text-ink decoration-1 underline-offset-4 group-hover:underline">
+                  <span
+                    style={{
+                      fontSize: getSidebarHeadlineFontSize(article.title),
+                    }}
+                    className="mt-1 block font-serif font-semibold leading-[1.4] text-ink decoration-1 underline-offset-4 group-hover:underline"
+                  >
                     {article.title}
                   </span>
 
-                  <span className="mt-1.5 flex items-center gap-1 text-xs text-steel">
+                  <span className="mt-1.5 flex items-center gap-1 text-[11px] text-steel">
                     <Eye size={12} />
                     {Number(
                       article.views || 0

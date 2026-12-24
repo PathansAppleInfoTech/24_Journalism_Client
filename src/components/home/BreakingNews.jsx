@@ -14,6 +14,40 @@ import { timeAgo } from '../../utils/format';
 
 const ADVANCE_MS = 3000;
 
+function getHeadlineFontSize(title) {
+  const text = String(title || "").trim().normalize("NFC");
+
+  let length;
+
+  if (typeof Intl !== "undefined" && Intl.Segmenter) {
+    const segmenter = new Intl.Segmenter("ml", {
+      granularity: "grapheme",
+    });
+
+    length = Array.from(segmenter.segment(text)).length;
+  } else {
+    length = Array.from(text.replace(/\p{M}/gu, "")).length;
+  }
+
+  if (length > 110) {
+    return "clamp(0.9rem, 1.5vw, 1.3rem)";
+  }
+
+  if (length > 90) {
+    return "clamp(1rem, 1.7vw, 1.45rem)";
+  }
+
+  if (length > 70) {
+    return "clamp(1.05rem, 1.9vw, 1.6rem)";
+  }
+
+  if (length > 50) {
+    return "clamp(1.15rem, 2.1vw, 1.8rem)";
+  }
+
+  return "clamp(1.25rem, 2.4vw, 2rem)";
+}
+
 export default function BreakingNews({ items = [] }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [hovered, setHovered] = useState(false);
@@ -24,7 +58,7 @@ export default function BreakingNews({ items = [] }) {
   const current = count ? activeIndex % count : 0;
   const article = items[current];
 
-  const stopped =  focused || userPaused;
+  const stopped = focused || userPaused;
 
   useEffect(() => {
     setActiveIndex((index) => (count ? index % count : 0));
@@ -207,11 +241,17 @@ export default function BreakingNews({ items = [] }) {
           </div>
 
           {/* HEADLINE */}
+          {/* HEADLINE */}
           <Link
-            to={'/news/' + article.slug}
-            className="group inline-block"
+            to={"/news/" + article.slug}
+            className="group block w-full"
           >
-            <h2 className="max-w-[25ch] font-serif text-[1.6rem] font-bold leading-[1.12] tracking-tight !text-white transition-colors duration-300 group-hover:!text-red-200 sm:text-[2.1rem] md:text-[2.4rem] lg:text-[2.75rem] xl:text-[3rem]">
+            <h2
+              style={{
+                fontSize: getHeadlineFontSize(article.title),
+              }}
+              className="max-w-[900px] font-serif font-bold leading-[1.2] !text-white transition-colors duration-300 group-hover:!text-red-200"
+            >
               {article.title}
             </h2>
           </Link>
@@ -255,17 +295,16 @@ export default function BreakingNews({ items = [] }) {
                     className="relative h-[3px] min-w-0 flex-1 overflow-hidden rounded-full bg-white/35"
                   >
                     <span
-                      className={`absolute inset-0 origin-left rounded-full ${
-                        isComplete || isActive
-                          ? 'bg-white'
-                          : 'bg-transparent'
-                      }`}
+                      className={`absolute inset-0 origin-left rounded-full ${isComplete || isActive
+                        ? 'bg-white'
+                        : 'bg-transparent'
+                        }`}
                       style={
                         isActive
                           ? {
-                              animation: `breakingProgress ${ADVANCE_MS}ms linear both`,
-                              animationPlayState: stopped ? 'paused' : 'running',
-                            }
+                            animation: `breakingProgress ${ADVANCE_MS}ms linear both`,
+                            animationPlayState: stopped ? 'paused' : 'running',
+                          }
                           : undefined
                       }
                     />
