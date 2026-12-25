@@ -514,17 +514,16 @@ function ArticleContent({ blocks = [], textSize }) {
     const entries = Array.isArray(block.items) && block.items.length
       ? block.items
       : String(block.text || '')
-          .split(/\n+/)
-          .map((entry) => entry.trim())
-          .filter(Boolean);
+        .split(/\n+/)
+        .map((entry) => entry.trim())
+        .filter(Boolean);
 
     if (!entries.length) return null;
 
     return (
       <ListTag
-        className={`mb-7 mt-2 w-full space-y-2 pl-7 leading-[1.9] marker:font-semibold marker:text-signal ${
-          isOrdered ? 'list-decimal' : 'list-disc'
-        }`}
+        className={`mb-7 mt-2 w-full space-y-2 pl-7 leading-[1.9] marker:font-semibold marker:text-signal ${isOrdered ? 'list-decimal' : 'list-disc'
+          }`}
       >
         {entries.map((entry, itemIndex) => {
           const value = typeof entry === 'string'
@@ -808,7 +807,6 @@ export default function Article() {
         }
 
         if (!active) return;
-
         setItem(article);
         setArticleLoading(false);
 
@@ -846,8 +844,8 @@ export default function Article() {
           error?.response?.status === 404
             ? 'This article could not be found.'
             : error?.response?.data?.message ||
-              error?.message ||
-              'Unable to load this article. Please try again.';
+            error?.message ||
+            'Unable to load this article. Please try again.';
 
         setArticleError(message);
         setArticleLoading(false);
@@ -875,7 +873,27 @@ export default function Article() {
     () => normalizeArticle(item),
     [item]
   );
+  const articleTags = useMemo(() => {
+    if (!Array.isArray(displayItem?.tags)) return [];
 
+    return displayItem.tags
+      .map((tag) => {
+        if (typeof tag === 'string') {
+          return {
+            id: tag,
+            name: tag,
+            slug: tag,
+          };
+        }
+
+        return {
+          id: tag.id ?? tag.slug ?? tag.name,
+          name: tag.name || tag.slug,
+          slug: tag.slug || tag.name,
+        };
+      })
+      .filter((tag) => tag.name && tag.slug);
+  }, [displayItem?.tags]);
   // --------------------------------------------------
   // DYNAMIC SEO + SOCIAL SHARING METADATA
   // --------------------------------------------------
@@ -1050,8 +1068,8 @@ export default function Article() {
       block.text || '',
       ...(Array.isArray(block.items)
         ? block.items.map((entry) =>
-            typeof entry === 'string' ? entry : entry?.text || entry?.content || ''
-          )
+          typeof entry === 'string' ? entry : entry?.text || entry?.content || ''
+        )
         : []),
     ].join(' '))
     .join(' ');
@@ -1192,7 +1210,9 @@ export default function Article() {
                 Image credit: {displayItem.image_credit}
               </p>
             )}
-               {/* AUTHOR + DATE + TOOLS */}
+          </figure>
+
+          {/* AUTHOR + DATE + TOOLS */}
           <div className="my-6 flex flex-wrap items-center justify-between gap-4 border-y border-line py-4">
             <div className="flex items-center gap-3">
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-navy text-sm font-bold text-white">
@@ -1218,13 +1238,41 @@ export default function Article() {
               item={displayItem}
               textStep={textStep}
               onTextStep={() =>
-                setTextStep(
-                  (step) => (step + 1) % TEXT_SIZE_STEPS
-                )
+                setTextStep((step) => (step + 1) % TEXT_SIZE_STEPS)
               }
             />
           </div>
-          </figure>
+
+          {/* RELATED TOPICS */}
+          {articleTags.length > 0 && (
+            <section
+              aria-label="Related topics"
+              className="mb-9 mt-7 border-b border-line pb-6"
+            >
+              {/* HEADING */}
+              <div className="mb-3 flex items-center gap-2">
+                <span className="h-4 w-[3px] rounded-full bg-signal" />
+
+                <h2 className="text-[20px] font-bold uppercase tracking-[0.18em] text-steel">
+                  Related Topics
+                </h2>
+              </div>
+
+              {/* CLICKABLE TAGS */}
+              <div className="flex flex-wrap items-center gap-2">
+                {articleTags.map((tag) => (
+                  <Link
+                    key={tag.id}
+                    to={`/?q=${encodeURIComponent(tag.slug)}`}
+                    aria-label={`Find more stories about ${tag.name}`}
+                    className="inline-flex max-w-full items-center rounded-sm border border-line bg-white px-3 py-1.5 text-xs font-semibold leading-relaxed text-ink-2 transition-all duration-200 hover:border-signal hover:bg-signal hover:text-white"
+                  >
+                    {tag.name}
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* STRUCTURED DATABASE CONTENT */}
           <ArticleContent
@@ -1232,20 +1280,71 @@ export default function Article() {
             textSize={getArticleTextSize(words, textStep)}
           />
 
+
+
           {/* Keep the related story after the complete article, never between blocks. */}
           {readAlso && (
-            <aside
-              aria-label="Read more"
-              className="my-9 w-full border-l-4 border-signal pl-5 font-sans"
+            <section
+              aria-label="Recommended article"
+              className="my-10 overflow-hidden rounded-lg border border-line bg-fog/60"
             >
-              <p className="text-sm font-bold text-signal">Read more</p>
+              {/* SECTION LABEL */}
+              <div className="flex items-center justify-between border-b border-line px-4 py-3 sm:px-5">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-signal">
+                    Continue Reading
+                  </p>
+                  <p className="mt-0.5 text-xs text-steel">
+                    Another story worth your time
+                  </p>
+                </div>
+
+                {/* <span className="text-lg text-signal" aria-hidden="true">
+                  ↗
+                </span> */}
+              </div>
+
+              {/* ARTICLE CARD */}
               <Link
-                to={'/news/' + readAlso.slug}
-                className="mt-1 block break-words font-serif text-lg font-bold leading-[1.6] text-ink decoration-1 underline-offset-4 hover:underline sm:text-xl"
+                to={`/news/${readAlso.slug}`}
+                className="group grid grid-cols-[104px_minmax(0,1fr)] gap-4 p-4 transition-colors hover:bg-white sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-5 sm:p-5"
               >
-                {readAlso.title}
+                {/* FEATURED IMAGE */}
+                <div className="aspect-[4/3] overflow-hidden rounded-md bg-white">
+                  <img
+                    src={readAlso.featured_image || FALLBACK_IMAGE}
+                    alt={readAlso.title || 'Recommended article'}
+                    loading="lazy"
+                    onError={(event) => {
+                      event.currentTarget.src = FALLBACK_IMAGE;
+                    }}
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                </div>
+
+                {/* ARTICLE DETAILS */}
+                <div className="flex min-w-0 flex-col justify-center">
+                  <span className="mb-2 w-fit rounded-full bg-signal/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-signal">
+                    {readAlso.category || 'News'}
+                  </span>
+
+                  <h3 className="font-serif text-base font-bold leading-[1.5] text-ink decoration-1 underline-offset-4 group-hover:underline sm:text-lg">
+                    {readAlso.title}
+                  </h3>
+
+                  {(readAlso.excerpt || readAlso.subtitle) && (
+                    <p className="mt-1.5 line-clamp-2 text-xs leading-[1.7] text-steel sm:text-sm">
+                      {readAlso.excerpt || readAlso.subtitle}
+                    </p>
+                  )}
+
+                  <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-signal transition-all group-hover:gap-2.5">
+                    Read full story
+                    <span aria-hidden="true">→</span>
+                  </span>
+                </div>
               </Link>
-            </aside>
+            </section>
           )}
 
           {/* ARTICLE INLINE AD */}

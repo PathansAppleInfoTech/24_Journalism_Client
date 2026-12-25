@@ -38,6 +38,15 @@ const FIELDS = [
     fuzzy: true,
   },
   {
+    id: 'slug',
+    paths: [
+      'slug',
+    ],
+    weight: 4,
+    label: 'In the article URL',
+    fuzzy: true,
+  },
+  {
     id: 'category',
     paths: [
       'category',
@@ -86,12 +95,23 @@ const FIELDS = [
     fuzzy: true,
   },
   {
+    id: 'tags',
+    paths: [
+      'tags',
+      'tag_names',
+      'tag_slugs',
+      'tags_text',
+      'search_variants.tags',
+    ],
+    weight: 5,
+    label: 'Related topic',
+    fuzzy: true,
+  },
+  {
     id: 'keywords',
     paths: [
       'keywords',
       'search_keywords',
-      'tags',
-      'tags_text',
       'search_variants.keywords',
       'search_variants.search_keywords',
     ],
@@ -615,17 +635,17 @@ export function searchArticles(
 
   const scored = tokens.length
     ? index
-        .map((entry) => ({
-          item: entry.item,
-          ...scoreEntry(entry, tokens, phrase),
-        }))
-        .filter((result) => result.score > 0)
-        .map((result) => ({
-          ...result,
-          score:
-            result.score + popularity(result.item),
-        }))
-        .sort((a, b) => b.score - a.score)
+      .map((entry) => ({
+        item: entry.item,
+        ...scoreEntry(entry, tokens, phrase),
+      }))
+      .filter((result) => result.score > 0)
+      .map((result) => ({
+        ...result,
+        score:
+          result.score + popularity(result.item),
+      }))
+      .sort((a, b) => b.score - a.score)
     : [];
 
   // Every query token must match somewhere for an exact match.
@@ -739,10 +759,10 @@ export function categoryFeed(
 
   const own = closest
     ? items.filter(
-        (article) =>
-          normalize(getArticleCategory(article)) ===
-          normalize(closest)
-      )
+      (article) =>
+        normalize(getArticleCategory(article)) ===
+        normalize(closest)
+    )
     : [];
 
   const ownKeys = new Set(own.map(keyOf));
