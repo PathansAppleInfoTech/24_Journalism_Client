@@ -64,7 +64,7 @@ import {
   publishAdminArticle,
   scheduleAdminArticle,
   archiveAdminArticle,
-} from "../../services/articleService";
+} from "../../services/admin/articleService";
 
 const INITIAL_FORM = {
   title: "",

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import {
   getPublicAdvertisements,
-} from '../services/publicContentService';
+} from '../services/user/publicContentService';
 
 export default function usePublicAdvertisements(placements = []) {
   const placementKey = JSON.stringify(

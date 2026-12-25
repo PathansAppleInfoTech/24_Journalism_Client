@@ -11,7 +11,7 @@ import { headingFont } from "../articles/articleEditorStyles";
 import {
   getUserPermissions,
   updateUserPermissions,
-} from "../../../services/userService";
+} from "../../../services/admin/userService";
 
 export default function UserPermissionsModal({ user, onClose }) {
   const [permissions, setPermissions] = useState([]);

@@ -28,7 +28,7 @@ import {
   getAdvertisement,
   createAdvertisement,
   updateAdvertisement,
-} from "../../../services/advertisementService";
+} from "../../../services/admin/advertisementService";
 
 const EMPTY_FORM = {
   title: "",

@@ -22,7 +22,7 @@ import {
   getRoles,
   getRolePermissions,
   updateRolePermissions,
-} from "../../services/roleService";
+} from "../../services/admin/roleService";
 
 export default function Roles() {
   const auth = useAuth();

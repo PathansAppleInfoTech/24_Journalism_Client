@@ -26,7 +26,7 @@ import {
   RecentActivity,
 } from "../../components/admin/dashboard/DashboardPanels";
 
-import { getDashboardOverview } from "../../services/adminDashboardService";
+import { getDashboardOverview } from "../../services/admin/dashboardService";
 
 /* ==========================================
    CARD DEFINITIONS

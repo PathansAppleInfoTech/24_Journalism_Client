@@ -23,7 +23,7 @@ import {
   getActivityLogStats,
   getActivityLogs,
   getActivityLogById,
-} from "../../services/activityLogService";
+} from "../../services/admin/activityLogService";
 
 export default function ActivityLogs() {
   const [stats, setStats] = useState(null);

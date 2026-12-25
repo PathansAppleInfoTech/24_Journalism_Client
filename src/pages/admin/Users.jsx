@@ -26,7 +26,7 @@ import {
   getUsers,
   getUser,
   updateUserStatus,
-} from "../../services/userService";
+} from "../../services/admin/userService";
 
 export default function Users() {
   const auth = useAuth();

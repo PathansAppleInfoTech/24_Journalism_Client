@@ -1,14 +1,10 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 
-import Home from './pages/Home';
-import Article from './pages/Article';
+import Home from './pages/user/Home';
+import Article from './pages/user/Article';
 
 import Login from './pages/admin/Login';
 import Dashboard from './pages/admin/Dashboard';
-
-import RequireAuth from './components/admin/auth/RequireAuth';
-import GuestOnly from './components/admin/auth/GuestOnly';
-import AdminLayout from './components/admin/layout/AdminLayout';
 import Articles from './pages/admin/Articles';
 import ArticleEditor from './pages/admin/ArticleEditor';
 import Categories from './pages/admin/Categories';
@@ -24,6 +20,11 @@ import Roles from './pages/admin/Roles';
 import Settings from './pages/admin/Settings';
 import ActivityLogs from './pages/admin/ActivityLogs';
 import ArticleAnalytics from './pages/admin/ArticleAnalytics';
+
+import RequireAuth from './components/admin/auth/RequireAuth';
+import GuestOnly from './components/admin/auth/GuestOnly';
+import AdminLayout from './components/admin/layout/AdminLayout';
+
 
 export default function App() {
   return (

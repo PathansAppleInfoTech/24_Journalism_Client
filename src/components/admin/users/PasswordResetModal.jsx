@@ -12,7 +12,7 @@ import {
   hintClass,
 } from "../articles/articleEditorStyles";
 
-import { resetUserPassword } from "../../../services/userService";
+import { resetUserPassword } from "../../../services/admin/userService";
 
 export default function PasswordResetModal({ user, onClose, onSaved }) {
   const [password, setPassword] = useState("");

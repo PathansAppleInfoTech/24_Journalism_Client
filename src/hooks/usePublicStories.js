@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getPublicStories } from '../services/publicContentService';
+import { getPublicStories } from '../services/user/publicContentService';
 
 function normalizeStory(story) {
     const slides = Array.isArray(story.slides)

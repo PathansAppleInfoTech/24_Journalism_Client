@@ -44,7 +44,7 @@ import {
     getAdvertisementMedia,
     updateAdvertisementStatus,
     deleteAdvertisement,
-} from "../../services/advertisementService";
+} from "../../services/admin/advertisementService";
 
 
 const DEFAULT_PLACEMENTS = [

@@ -36,7 +36,7 @@ import {
   updateAdminTag,
   deleteAdminTag,
   getAdminImages,
-} from "../../../services/taxonomyService";
+} from "../../../services/admin/taxonomyService";
 
 const EMPTY_FORM = {
   name: "",

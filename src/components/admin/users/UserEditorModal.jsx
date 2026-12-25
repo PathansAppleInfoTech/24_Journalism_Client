@@ -27,7 +27,7 @@ import {
     createUser,
     updateUser,
     updateUserRole,
-} from "../../../services/userService";
+} from "../../../services/admin/userService";
 
 function Field({ label, htmlFor, required, hint, className = "", children }) {
     return (

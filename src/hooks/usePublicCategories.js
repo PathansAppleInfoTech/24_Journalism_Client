@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import {
   getPublicCategories,
   getPublicNavigationCategories,
-} from '../services/publicContentService';
+} from '../services/user/publicContentService';
 
 export default function usePublicCategories({
   navigationOnly = false,

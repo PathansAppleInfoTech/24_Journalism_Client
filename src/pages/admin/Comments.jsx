@@ -23,7 +23,7 @@ import {
   getAdminCommentById,
   updateCommentStatus,
   deleteComment,
-} from "../../services/commentService";
+} from "../../services/admin/commentService";
 
 export default function Comments() {
   const [comments, setComments] = useState([]);

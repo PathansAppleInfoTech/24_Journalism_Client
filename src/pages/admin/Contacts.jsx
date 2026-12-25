@@ -22,7 +22,7 @@ import {
   getContactMessageById,
   updateContactMessageReadStatus,
   deleteContactMessage,
-} from "../../services/contactService";
+} from "../../services/admin/contactService";
 
 export default function Contacts() {
   const [messages, setMessages] = useState([]);

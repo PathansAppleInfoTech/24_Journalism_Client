@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   getActiveReaderPoll,
   submitReaderPollVote,
-} from '../services/publicContentService';
+} from '../services/user/publicContentService';
 
 function normalizePoll(poll) {
   if (!poll) return null;

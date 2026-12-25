@@ -15,7 +15,7 @@ import {
 import {
   getAdminArticles,
   getAdminCategories,
-} from "../../services/articleService";
+} from "../../services/admin/articleService";
 
 const DEFAULT_FILTERS = {
   search: "",

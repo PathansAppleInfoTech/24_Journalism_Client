@@ -5,7 +5,7 @@ import { X, Monitor, Smartphone, Tablet } from "lucide-react";
 
 import { headingFont } from "../articles/articleEditorStyles";
 
-import { getSingleAdvertisementAnalytics } from "../../../services/advertisementService";
+import { getSingleAdvertisementAnalytics } from "../../../services/admin/advertisementService";
 
 const getErrorMessage = (error) =>
   error?.response?.data?.message || error?.response?.data?.error ||

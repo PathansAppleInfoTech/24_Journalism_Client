@@ -34,7 +34,7 @@ import {
   publishAdminStory,
   scheduleAdminStory,
   unpublishAdminStory,
-} from "../../../services/storyService";
+} from "../../../services/admin/storyService";
 
 const API_BASE_URL = String(
   import.meta.env.VITE_API || import.meta.env.VITE_API_URL || ""

@@ -27,7 +27,7 @@ import {
   getAdminSettings,
   bulkUpdateSiteSettings,
   deleteSiteSetting,
-} from "../../services/settingsService";
+} from "../../services/admin/settingsService";
 
 const softFocus =
   "transition focus-within:bg-white focus-within:shadow-[0_0_0_3px_rgba(206,38,56,0.14),0_8px_24px_rgba(18,22,31,0.08)]";

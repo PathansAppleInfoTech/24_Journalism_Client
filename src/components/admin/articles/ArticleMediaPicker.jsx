@@ -10,7 +10,7 @@ import {
   FolderOpen,
 } from "lucide-react";
 
-import { getAdminMedia } from "../../../services/articleService";
+import { getAdminMedia } from "../../../services/admin/articleService";
 
 import { headingFont } from "./articleEditorStyles";
 

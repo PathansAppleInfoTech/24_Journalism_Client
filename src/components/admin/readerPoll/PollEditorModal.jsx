@@ -16,7 +16,7 @@ import {
 import {
   createReaderPoll,
   updateReaderPoll,
-} from "../../../services/readerPollService";
+} from "../../../services/admin/readerPollService";
 
 export default function PollEditorModal({ poll, onClose, onSaved }) {
   const isEditing = Boolean(poll?.id);

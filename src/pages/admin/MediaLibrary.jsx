@@ -26,7 +26,7 @@ import {
   uploadAdminMedia,
   updateAdminMedia,
   deleteAdminMedia,
-} from "../../services/mediaService";
+} from "../../services/admin/mediaService";
 
 const PAGE_SIZE = 24;
 const MAX_FILE_SIZE = 50 * 1024 * 1024;

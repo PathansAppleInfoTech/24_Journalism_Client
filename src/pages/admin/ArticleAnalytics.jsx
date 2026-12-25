@@ -20,7 +20,7 @@ import {
   getArticleAnalyticsOverview,
   getTopViewedArticles,
   getArticleAnalyticsById,
-} from "../../services/articleAnalyticsService";
+} from "../../services/admin/articleAnalyticsService";
 
 export default function ArticleAnalytics() {
   const initialRange = useMemo(() => getDateRange(30), []);

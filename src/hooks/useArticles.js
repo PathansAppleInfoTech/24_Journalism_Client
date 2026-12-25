@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getPublicArticles } from '../services/publicContentService';
+import { getPublicArticles } from '../services/user/publicContentService';
 
 function normalizeArticle(article) {
   return {
