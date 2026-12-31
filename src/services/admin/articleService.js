@@ -18,21 +18,34 @@ export const getAdminArticles = async (params = {}, options = {}) => {
 // ==========================================
 
 export const getAdminCategories = async (options = {}) => {
-  const response = await axiosInstance.get("/admin/categories", {
-    signal: options.signal,
-  });
+  const response = await axiosInstance.get(
+    "/admin/categories",
+    {
+      params: {
+        all: 1,
+      },
+      signal: options.signal,
+    }
+  );
 
   return response.data;
 };
+
 
 // ==========================================
 // TAGS
 // ==========================================
 
 export const getAdminTags = async (options = {}) => {
-  const response = await axiosInstance.get("/admin/tags", {
-    signal: options.signal,
-  });
+  const response = await axiosInstance.get(
+    "/admin/tags",
+    {
+      params: {
+        all: 1,
+      },
+      signal: options.signal,
+    }
+  );
 
   return response.data;
 };
