@@ -1,13 +1,28 @@
 import axiosInstance from "../../api/axiosInstance";
 
-// Categories
+// ============================================
+// CATEGORIES
+// ============================================
+
 export const getAdminCategories = async (config = {}) => {
-  const response = await axiosInstance.get("/admin/categories", config);
+  const response = await axiosInstance.get("/admin/categories", {
+    ...config,
+    params: {
+      page: 1,
+      limit: 50,
+      ...config.params,
+    },
+  });
+
   return response.data;
 };
 
 export const createAdminCategory = async (payload) => {
-  const response = await axiosInstance.post("/admin/categories", payload);
+  const response = await axiosInstance.post(
+    "/admin/categories",
+    payload
+  );
+
   return response.data;
 };
 
@@ -16,36 +31,67 @@ export const updateAdminCategory = async (id, payload) => {
     `/admin/categories/${id}`,
     payload
   );
+
   return response.data;
 };
 
 export const deleteAdminCategory = async (id) => {
-  const response = await axiosInstance.delete(`/admin/categories/${id}`);
+  const response = await axiosInstance.delete(
+    `/admin/categories/${id}`
+  );
+
   return response.data;
 };
 
-// Tags
+
+// ============================================
+// TAGS
+// ============================================
+
 export const getAdminTags = async (config = {}) => {
-  const response = await axiosInstance.get("/admin/tags", config);
+  const response = await axiosInstance.get("/admin/tags", {
+    ...config,
+    params: {
+      page: 1,
+      limit: 50,
+      ...config.params,
+    },
+  });
+
   return response.data;
 };
 
 export const createAdminTag = async (payload) => {
-  const response = await axiosInstance.post("/admin/tags", payload);
+  const response = await axiosInstance.post(
+    "/admin/tags",
+    payload
+  );
+
   return response.data;
 };
 
 export const updateAdminTag = async (id, payload) => {
-  const response = await axiosInstance.patch(`/admin/tags/${id}`, payload);
+  const response = await axiosInstance.patch(
+    `/admin/tags/${id}`,
+    payload
+  );
+
   return response.data;
 };
 
 export const deleteAdminTag = async (id) => {
-  const response = await axiosInstance.delete(`/admin/tags/${id}`);
+  const response = await axiosInstance.delete(
+    `/admin/tags/${id}`
+  );
+
   return response.data;
 };
 
-// Category image selection
+
+// ============================================
+// CATEGORY IMAGE SELECTION
+// ============================================
+
 export const getAdminImages = async (config = {}) => {
   const response = await axiosInstance.get("/admin/media", {
     ...config,
