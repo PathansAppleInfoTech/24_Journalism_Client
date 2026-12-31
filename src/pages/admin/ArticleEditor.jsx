@@ -28,6 +28,7 @@ import {
   ChevronDown,
   Check,
   Tags,
+  X,
   Send as PublishIcon,
 } from "lucide-react";
 
@@ -725,6 +726,432 @@ function CategorySelect({ categories, value, onChange, disabled }) {
                 </p>
               )}
             </div>
+          </div>,
+          document.body
+        )}
+    </>
+  );
+}
+
+function TagMultiSelect({
+  tags = [],
+  selectedIds = [],
+  onToggle,
+  disabled = false,
+}) {
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
+  const searchRef = useRef(null);
+
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [position, setPosition] = useState(null);
+
+  // Normalize selected IDs.
+  const selected = selectedIds.map(Number);
+
+  // Get selected tags.
+  const selectedTags = tags.filter((tag) =>
+    selected.includes(Number(tag.id))
+  );
+
+  // Search tags.
+  const filteredTags = tags.filter((tag) =>
+    String(tag.name || "")
+      .toLowerCase()
+      .includes(query.trim().toLowerCase())
+  );
+
+  // ============================================
+  // DROPDOWN POSITION
+  // ============================================
+
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current;
+
+    if (!trigger) return;
+
+    const rect = trigger.getBoundingClientRect();
+
+    const gap = 8;
+    const viewportPadding = 12;
+
+    const belowSpace =
+      window.innerHeight -
+      rect.bottom -
+      gap -
+      viewportPadding;
+
+    const aboveSpace =
+      rect.top -
+      gap -
+      viewportPadding;
+
+    const placeAbove =
+      belowSpace < 230 &&
+      aboveSpace > belowSpace;
+
+    const availableSpace = Math.max(
+      140,
+      Math.min(
+        320,
+        placeAbove ? aboveSpace : belowSpace
+      )
+    );
+
+    setPosition({
+      left: Math.max(
+        viewportPadding,
+        Math.min(
+          rect.left,
+          window.innerWidth -
+          rect.width -
+          viewportPadding
+        )
+      ),
+
+      top: placeAbove
+        ? Math.max(
+          viewportPadding,
+          rect.top - gap - availableSpace
+        )
+        : rect.bottom + gap,
+
+      width: Math.min(
+        rect.width,
+        window.innerWidth -
+        viewportPadding * 2
+      ),
+
+      maxHeight: availableSpace,
+    });
+  }, []);
+
+  // ============================================
+  // OPEN DROPDOWN
+  // ============================================
+
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+
+    updatePosition();
+
+    searchRef.current?.focus();
+
+    const handleViewportChange = () =>
+      updatePosition();
+
+    window.addEventListener(
+      "resize",
+      handleViewportChange
+    );
+
+    window.addEventListener(
+      "scroll",
+      handleViewportChange,
+      true
+    );
+
+    return () => {
+      window.removeEventListener(
+        "resize",
+        handleViewportChange
+      );
+
+      window.removeEventListener(
+        "scroll",
+        handleViewportChange,
+        true
+      );
+    };
+  }, [open, updatePosition]);
+
+  // ============================================
+  // CLICK OUTSIDE / ESCAPE
+  // ============================================
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const handlePointerDown = (event) => {
+      if (
+        triggerRef.current?.contains(event.target) ||
+        menuRef.current?.contains(event.target)
+      ) {
+        return;
+      }
+
+      setOpen(false);
+      setQuery("");
+    };
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        setQuery("");
+
+        triggerRef.current?.focus();
+      }
+    };
+
+    document.addEventListener(
+      "pointerdown",
+      handlePointerDown
+    );
+
+    document.addEventListener(
+      "keydown",
+      handleKeyDown
+    );
+
+    return () => {
+      document.removeEventListener(
+        "pointerdown",
+        handlePointerDown
+      );
+
+      document.removeEventListener(
+        "keydown",
+        handleKeyDown
+      );
+    };
+  }, [open]);
+
+  // ============================================
+  // TOGGLE TAG
+  // ============================================
+
+  const handleToggle = (tagId) => {
+    onToggle(Number(tagId));
+
+    // Keep dropdown open for multiple selections.
+  };
+
+  // ============================================
+  // CLEAR ALL
+  // ============================================
+
+  const clearAll = () => {
+    selectedTags.forEach((tag) => {
+      if (selected.includes(Number(tag.id))) {
+        onToggle(Number(tag.id));
+      }
+    });
+  };
+
+  // ============================================
+  // RENDER
+  // ============================================
+
+  return (
+    <>
+      {/* TRIGGER */}
+
+      <button
+        ref={triggerRef}
+        type="button"
+        disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label="Select multiple tags"
+        onClick={() => {
+          if (disabled) return;
+
+          setOpen((current) => !current);
+          setQuery("");
+        }}
+        className={`${selectClass} flex items-center justify-between gap-3 text-left disabled:cursor-not-allowed disabled:opacity-60`}
+      >
+        <span className="min-w-0 flex-1 truncate">
+          {selectedTags.length === 0 ? (
+            <span className="text-[#8a909b]">
+              Select tags...
+            </span>
+          ) : selectedTags.length === 1 ? (
+            <span className="font-semibold text-[#252a32]">
+              {selectedTags[0].name}
+            </span>
+          ) : (
+            <span className="font-semibold text-[#252a32]">
+              {selectedTags.length} tags selected
+            </span>
+          )}
+        </span>
+
+        <span className="flex shrink-0 items-center gap-2">
+          {selectedTags.length > 0 && (
+            <span className="rounded-full bg-[#fff0f2] px-2.5 py-1 text-[11px] font-bold text-[#ce2638]">
+              {selectedTags.length}
+            </span>
+          )}
+
+          <ChevronDown
+            size={16}
+            aria-hidden="true"
+            className={`text-[#8a909b] transition-transform ${open ? "rotate-180" : ""
+              }`}
+          />
+        </span>
+      </button>
+
+      {/* SELECTED TAG PREVIEW */}
+
+      {selectedTags.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {selectedTags.map((tag) => (
+            <span
+              key={tag.id}
+              className="inline-flex h-8 items-center gap-2 rounded-full bg-[#f1f2f5] px-3 text-[12px] font-bold text-[#343943]"
+            >
+              {tag.name}
+
+              {!disabled && (
+                <button
+                  type="button"
+                  aria-label={`Remove ${tag.name}`}
+                  onClick={() =>
+                    handleToggle(tag.id)
+                  }
+                  className="text-[#8a909b] transition-colors hover:text-[#ce2638]"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* DROPDOWN PORTAL */}
+
+      {open &&
+        position &&
+        createPortal(
+          <div
+            ref={menuRef}
+            style={{
+              position: "fixed",
+              left: position.left,
+              top: position.top,
+              width: position.width,
+              maxHeight: position.maxHeight,
+              zIndex: 1000,
+            }}
+            className="overflow-hidden rounded-2xl border border-[#e6e8ec] bg-white p-2 shadow-[0_18px_48px_rgba(18,22,31,0.18)]"
+          >
+
+            {/* SEARCH */}
+
+            <div className="relative mb-2">
+              <Search
+                size={15}
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#9aa1ad]"
+              />
+
+              <input
+                ref={searchRef}
+                type="search"
+                value={query}
+                onChange={(event) =>
+                  setQuery(event.target.value)
+                }
+                placeholder="Search tags..."
+                aria-label="Search tags"
+                className="h-10 w-full rounded-xl border border-[#eceef1] bg-[#f8f9fb] pl-9 pr-3 text-[13px] text-[#252a32] outline-none transition placeholder:text-[#a3a9b4] focus:border-[#ce2638]/50 focus:bg-white focus:ring-2 focus:ring-[#ce2638]/10"
+              />
+            </div>
+
+            {/* SELECTION HEADER */}
+
+            <div className="flex items-center justify-between px-3 py-2">
+              <span className="text-[11px] font-bold uppercase tracking-wide text-[#9aa1ad]">
+                Available tags
+              </span>
+
+              {selectedTags.length > 0 && (
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  className="text-[11px] font-bold text-[#ce2638] hover:underline"
+                >
+                  Clear selection
+                </button>
+              )}
+            </div>
+
+            {/* TAG OPTIONS */}
+
+            <div
+              role="listbox"
+              aria-label="Select tags"
+              aria-multiselectable="true"
+              className="max-h-[min(240px,calc(100vh-180px))] overflow-y-auto"
+            >
+              {filteredTags.map((tag) => {
+                const selectedTag = selected.includes(
+                  Number(tag.id)
+                );
+
+                return (
+                  <button
+                    key={tag.id}
+                    type="button"
+                    role="option"
+                    aria-selected={selectedTag}
+                    onClick={() =>
+                      handleToggle(tag.id)
+                    }
+                    className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-[13px] transition-colors ${selectedTag
+                      ? "bg-[#fff0f2] font-bold text-[#ce2638]"
+                      : "text-[#343943] hover:bg-[#f4f5f7]"
+                      }`}
+                  >
+                    <span className="min-w-0 truncate">
+                      {tag.name}
+                    </span>
+
+                    <span
+                      className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border transition-colors ${selectedTag
+                        ? "border-[#ce2638] bg-[#ce2638] text-white"
+                        : "border-[#d9dce2] bg-white text-transparent"
+                        }`}
+                    >
+                      <Check
+                        size={13}
+                        strokeWidth={3}
+                      />
+                    </span>
+                  </button>
+                );
+              })}
+
+              {filteredTags.length === 0 && (
+                <p className="px-3 py-5 text-center text-[12.5px] text-[#8a909b]">
+                  No matching tags found.
+                </p>
+              )}
+            </div>
+
+            {/* FOOTER */}
+
+            <div className="mt-2 flex items-center justify-between border-t border-[#eceef1] px-3 pt-3">
+              <span className="text-[11.5px] font-semibold text-[#8a909b]">
+                {selectedTags.length} selected
+              </span>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  setQuery("");
+                }}
+                className="rounded-full bg-[#16181d] px-4 py-2 text-[11.5px] font-bold text-white transition-colors hover:bg-[#343943]"
+              >
+                Done
+              </button>
+            </div>
+
           </div>,
           document.body
         )}
@@ -1568,28 +1995,16 @@ export default function ArticleEditor() {
               disabled={isLocked}
               className="m-0 mt-6 min-w-0 border-0 p-0"
             >
-              <legend className={`${labelClass} mb-3`}>Tags</legend>
+              <legend className={`${labelClass} mb-3`}>
+                Tags
+              </legend>
 
-              {tags.length ? (
-                <div className="flex max-h-[220px] flex-wrap gap-2 overflow-y-auto">
-                  {tags.map((tag) => (
-                    <label key={tag.id} className="cursor-pointer">
-                      <input
-                        type="checkbox"
-                        className="peer sr-only"
-                        checked={selectedTagIds.includes(Number(tag.id))}
-                        onChange={() => toggleTag(Number(tag.id))}
-                      />
-
-                      <span className="inline-flex h-9 items-center rounded-full bg-[#f1f2f5] px-4 text-[13px] font-bold text-[#626a76] transition-colors hover:bg-[#e7e9ed] peer-checked:bg-[#16181d] peer-checked:text-white peer-checked:hover:bg-[#16181d] peer-focus-visible:ring-2 peer-focus-visible:ring-[#ce2638] peer-disabled:opacity-60">
-                        {tag.name}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              ) : (
-                <span className={hintClass}>No tags available yet.</span>
-              )}
+              <TagMultiSelect
+                tags={tags}
+                selectedIds={selectedTagIds}
+                onToggle={toggleTag}
+                disabled={isLocked}
+              />
             </fieldset>
           </Panel>
 
