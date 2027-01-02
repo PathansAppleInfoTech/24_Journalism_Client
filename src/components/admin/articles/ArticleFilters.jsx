@@ -6,6 +6,9 @@ import {
   RotateCcw,
   ChevronDown,
   Check,
+  Star,
+  Flame,
+  TrendingUp,
 } from "lucide-react";
 
 import {
@@ -13,8 +16,40 @@ import {
   SORT_OPTIONS,
 } from "./articleStatus";
 
+// ============================================
+// STYLES
+// ============================================
+
 const softFocus =
   "transition focus-within:bg-white focus-within:shadow-[0_0_0_3px_rgba(206,38,56,0.14),0_8px_24px_rgba(18,22,31,0.08)]";
+
+// ============================================
+// ARTICLE TYPE FILTER OPTIONS
+// ============================================
+
+const ARTICLE_FLAG_OPTIONS = [
+  {
+    key: "featured",
+    label: "Featured",
+    icon: Star,
+    activeClass:
+      "bg-[#fff6e7] text-[#a96d18] ring-1 ring-[#f0d9ac]",
+  },
+  {
+    key: "breaking",
+    label: "Breaking",
+    icon: Flame,
+    activeClass:
+      "bg-[#fff0f1] text-[#c12d3e] ring-1 ring-[#f3cbd0]",
+  },
+  {
+    key: "trending",
+    label: "Trending",
+    icon: TrendingUp,
+    activeClass:
+      "bg-[#edf4ff] text-[#3562b0] ring-1 ring-[#cbdcf8]",
+  },
+];
 
 // ============================================
 // CUSTOM DROPDOWN
@@ -28,14 +63,20 @@ function SelectPill({
   options = [],
 }) {
   const [isOpen, setIsOpen] = useState(false);
+
   const dropdownRef = useRef(null);
 
   const selectedOption = options.find(
-    (option) => String(option.value) === String(value)
+    (option) =>
+      String(option.value) === String(value)
   );
 
+  // ==========================================
+  // OUTSIDE CLICK AND ESCAPE
+  // ==========================================
+
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) return undefined;
 
     const handleOutsideClick = (event) => {
       if (
@@ -52,31 +93,62 @@ function SelectPill({
       }
     };
 
-    document.addEventListener("pointerdown", handleOutsideClick);
-    document.addEventListener("keydown", handleEscape);
+    document.addEventListener(
+      "pointerdown",
+      handleOutsideClick
+    );
+
+    document.addEventListener(
+      "keydown",
+      handleEscape
+    );
 
     return () => {
-      document.removeEventListener("pointerdown", handleOutsideClick);
-      document.removeEventListener("keydown", handleEscape);
+      document.removeEventListener(
+        "pointerdown",
+        handleOutsideClick
+      );
+
+      document.removeEventListener(
+        "keydown",
+        handleEscape
+      );
     };
   }, [isOpen]);
+
+  // ==========================================
+  // SELECT OPTION
+  // ==========================================
 
   const handleSelect = (optionValue) => {
     onChange(optionValue);
     setIsOpen(false);
   };
 
+  // ==========================================
+  // RENDER
+  // ==========================================
+
   return (
-    <div ref={dropdownRef} className="relative w-full min-w-0">
+    <div
+      ref={dropdownRef}
+      className="relative z-20 w-full min-w-0"
+    >
+
+      {/* TRIGGER */}
 
       <button
         id={id}
         type="button"
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        onClick={() => setIsOpen((previous) => !previous)}
+        onClick={() =>
+          setIsOpen((previous) => !previous)
+        }
         className={`flex h-11 w-full min-w-0 items-center gap-2 rounded-full bg-[#f1f2f5] pl-4 pr-4 text-left outline-none ${softFocus} ${
-          isOpen ? "bg-white shadow-[0_0_0_3px_rgba(206,38,56,0.10)]" : ""
+          isOpen
+            ? "bg-white shadow-[0_0_0_3px_rgba(206,38,56,0.10)]"
+            : ""
         }`}
       >
         <span className="shrink-0 text-[12px] font-semibold text-[#8a909b]">
@@ -91,10 +163,14 @@ function SelectPill({
           size={15}
           aria-hidden="true"
           className={`shrink-0 text-[#8a909b] transition-transform duration-200 ${
-            isOpen ? "rotate-180 text-[#ce2638]" : ""
+            isOpen
+              ? "rotate-180 text-[#ce2638]"
+              : ""
           }`}
         />
       </button>
+
+      {/* DROPDOWN */}
 
       {isOpen && (
         <div className="absolute left-0 top-[calc(100%+10px)] z-50 w-full min-w-[210px] overflow-hidden rounded-2xl border border-[#eceef1] bg-white p-2 shadow-[0_14px_40px_rgba(20,25,35,0.13)]">
@@ -110,7 +186,8 @@ function SelectPill({
           >
             {options.map((option) => {
               const active =
-                String(value) === String(option.value);
+                String(value) ===
+                String(option.value);
 
               return (
                 <button
@@ -118,7 +195,9 @@ function SelectPill({
                   type="button"
                   role="option"
                   aria-selected={active}
-                  onClick={() => handleSelect(option.value)}
+                  onClick={() =>
+                    handleSelect(option.value)
+                  }
                   className={`group flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-all duration-150 ${
                     active
                       ? "bg-[#fff0f2] text-[#ce2638]"
@@ -127,7 +206,9 @@ function SelectPill({
                 >
                   <span
                     className={`min-w-0 truncate text-[13px] ${
-                      active ? "font-bold" : "font-semibold"
+                      active
+                        ? "font-bold"
+                        : "font-semibold"
                     }`}
                   >
                     {option.label}
@@ -140,14 +221,19 @@ function SelectPill({
                         : "bg-transparent text-transparent group-hover:bg-[#eceef1]"
                     }`}
                   >
-                    <Check size={12} strokeWidth={3} />
+                    <Check
+                      size={12}
+                      strokeWidth={3}
+                    />
                   </span>
                 </button>
               );
             })}
           </div>
+
         </div>
       )}
+
     </div>
   );
 }
@@ -163,9 +249,16 @@ export default function ArticleFilters({
   onApply,
   onReset,
 }) {
-  const currentSearch = String(values.search || "");
+  const currentSearch = String(
+    values.search || ""
+  );
 
-  const [searchText, setSearchText] = useState(currentSearch);
+  const [searchText, setSearchText] =
+    useState(currentSearch);
+
+  // ==========================================
+  // SYNC SEARCH WITH URL
+  // ==========================================
 
   useEffect(() => {
     setSearchText(currentSearch);
@@ -174,38 +267,77 @@ export default function ArticleFilters({
   const searchChanged =
     searchText.trim() !== currentSearch;
 
+  // ==========================================
+  // SEARCH HANDLER
+  // ==========================================
+
   const handleSearch = (event) => {
     event.preventDefault();
-    onApply({ search: searchText.trim() });
+
+    onApply({
+      search: searchText.trim(),
+    });
   };
 
   const clearSearch = () => {
     setSearchText("");
 
     if (currentSearch) {
-      onApply({ search: "" });
+      onApply({
+        search: "",
+      });
     }
   };
 
+  // ==========================================
+  // CATEGORY OPTIONS
+  // ==========================================
+
   const categoryOptions = [
-    { value: "", label: "All Categories" },
+    {
+      value: "",
+      label: "All Categories",
+    },
+
     ...categories.map((category) => ({
       value: String(category.id),
       label: category.name,
     })),
   ];
 
-  const sortOptions = SORT_OPTIONS.map((option) => ({
-    value: option.value,
-    label: option.label,
-  }));
+  // ==========================================
+  // SORT OPTIONS
+  // ==========================================
+
+  const sortOptions = SORT_OPTIONS.map(
+    (option) => ({
+      value: option.value,
+      label: option.label,
+    })
+  );
+
+  // ==========================================
+  // ARTICLE TYPE FILTER HANDLER
+  // ==========================================
+
+  const toggleArticleFlag = (key) => {
+    onApply({
+      [key]: !Boolean(values[key]),
+    });
+  };
+
+  // ==========================================
+  // RENDER
+  // ==========================================
 
   return (
     <div className="box-border w-full min-w-0 overflow-visible border-b border-[#eceef1] p-4 sm:p-6">
 
       <div className="flex w-full min-w-0 flex-col gap-5">
 
-        {/* STATUS FILTERS */}
+        {/* ====================================
+            STATUS FILTERS
+        ==================================== */}
 
         <div
           role="group"
@@ -213,7 +345,8 @@ export default function ArticleFilters({
           className="flex w-full min-w-0 touch-pan-x gap-2 overflow-x-auto overflow-y-hidden px-0.5 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {STATUS_OPTIONS.map((option) => {
-            const active = values.status === option.value;
+            const active =
+              values.status === option.value;
 
             return (
               <button
@@ -221,7 +354,9 @@ export default function ArticleFilters({
                 type="button"
                 aria-pressed={active}
                 onClick={() =>
-                  onApply({ status: option.value })
+                  onApply({
+                    status: option.value,
+                  })
                 }
                 className={`h-10 shrink-0 whitespace-nowrap rounded-full px-5 text-[13px] font-bold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ce2638] ${
                   active
@@ -235,7 +370,65 @@ export default function ArticleFilters({
           })}
         </div>
 
-        {/* SEARCH AND OTHER FILTERS */}
+        {/* ====================================
+            FEATURED / BREAKING / TRENDING
+        ==================================== */}
+
+        <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+
+          <span className="shrink-0 text-[10.5px] font-extrabold uppercase tracking-[0.12em] text-[#a0a6b0]">
+            Article type
+          </span>
+
+          <div
+            role="group"
+            aria-label="Filter by article type"
+            className="flex flex-wrap items-center gap-2"
+          >
+            {ARTICLE_FLAG_OPTIONS.map((option) => {
+              const Icon = option.icon;
+
+              const active = Boolean(
+                values[option.key]
+              );
+
+              return (
+                <button
+                  key={option.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() =>
+                    toggleArticleFlag(option.key)
+                  }
+                  className={`inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-4 text-[12px] font-bold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ce2638] ${
+                    active
+                      ? option.activeClass
+                      : "bg-[#f1f2f5] text-[#626a76] ring-1 ring-transparent hover:bg-[#e7e9ed]"
+                  }`}
+                >
+                  <Icon
+                    size={14}
+                    strokeWidth={2.3}
+                  />
+
+                  {option.label}
+
+                  {active && (
+                    <Check
+                      size={13}
+                      strokeWidth={2.8}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+        </div>
+
+        {/* ====================================
+            SEARCH AND OTHER FILTERS
+        ==================================== */}
 
         <div className="flex w-full min-w-0 flex-col gap-3 xl:flex-row xl:items-center">
 
@@ -263,6 +456,8 @@ export default function ArticleFilters({
               className="h-full w-full min-w-0 flex-1 bg-transparent text-[13px] font-semibold text-[#16181d] outline-none placeholder:font-medium placeholder:text-[#a3a9b4] sm:text-[13.5px] [&::-webkit-search-cancel-button]:hidden"
             />
 
+            {/* CLEAR SEARCH */}
+
             {searchText && (
               <button
                 type="button"
@@ -274,6 +469,8 @@ export default function ArticleFilters({
               </button>
             )}
 
+            {/* APPLY SEARCH */}
+
             {searchChanged && (
               <button
                 type="submit"
@@ -282,11 +479,14 @@ export default function ArticleFilters({
                 Search
               </button>
             )}
+
           </form>
 
           {/* CATEGORY AND SORT */}
 
           <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:w-auto xl:flex xl:shrink-0">
+
+            {/* CATEGORY */}
 
             <div className="w-full min-w-0 xl:w-[190px]">
               <SelectPill
@@ -294,11 +494,15 @@ export default function ArticleFilters({
                 label="Category"
                 value={values.category_id}
                 onChange={(value) =>
-                  onApply({ category_id: value })
+                  onApply({
+                    category_id: value,
+                  })
                 }
                 options={categoryOptions}
               />
             </div>
+
+            {/* SORT */}
 
             <div className="w-full min-w-0 xl:w-[160px]">
               <SelectPill
@@ -306,7 +510,9 @@ export default function ArticleFilters({
                 label="Sort"
                 value={values.sort}
                 onChange={(value) =>
-                  onApply({ sort: value })
+                  onApply({
+                    sort: value,
+                  })
                 }
                 options={sortOptions}
               />
@@ -314,7 +520,9 @@ export default function ArticleFilters({
 
           </div>
 
-          {/* CLEAR FILTERS */}
+          {/* ==================================
+              CLEAR ALL FILTERS
+          ================================== */}
 
           {hasActiveFilters && (
             <button
@@ -323,6 +531,7 @@ export default function ArticleFilters({
               className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full px-4 text-[13px] font-bold text-[#ce2638] transition-colors hover:bg-[#fff0f2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ce2638] sm:w-fit xl:w-auto"
             >
               <RotateCcw size={14} />
+
               Clear filters
             </button>
           )}

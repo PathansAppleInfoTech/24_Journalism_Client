@@ -15,6 +15,10 @@ import {
   Send,
   Eye,
   CalendarClock,
+  CalendarDays,
+  Clock3,
+  ChevronLeft,
+  ChevronRight,
   Archive,
   CheckCircle2,
   XCircle,
@@ -517,6 +521,554 @@ function ConfirmDialog({ dialog, onCancel }) {
 
 const barButton =
   "inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-[13px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:cursor-not-allowed disabled:opacity-45";
+
+/* ==========================================
+   CUSTOM DATE + TIME PICKER
+   Replaces the browser's native datetime-local calendar.
+========================================== */
+
+const pad2 = (value) => String(value).padStart(2, "0");
+
+function getLocalDateTimeParts(value) {
+  const match = String(value || "").match(
+    /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/
+  );
+
+  if (!match) return null;
+
+  const [, yearText, monthText, dayText, hourText, minuteText] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const hour = Number(hourText);
+  const minute = Number(minuteText);
+  const date = new Date(year, month - 1, day);
+
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day ||
+    hour < 0 || hour > 23 ||
+    minute < 0 || minute > 59
+  ) {
+    return null;
+  }
+
+  return {
+    date,
+    hour: pad2(hour % 12 || 12),
+    minute: pad2(minute),
+    period: hour >= 12 ? "PM" : "AM",
+  };
+}
+
+function getDefaultClockParts() {
+  const date = new Date();
+  date.setMinutes(date.getMinutes() + 60);
+
+  return {
+    hour: pad2(date.getHours() % 12 || 12),
+    minute: pad2(date.getMinutes()),
+    period: date.getHours() >= 12 ? "PM" : "AM",
+  };
+}
+
+function makeLocalDateTimeValue(date, clock) {
+  const hour = Number(clock.hour);
+  const minute = Number(clock.minute);
+
+  if (
+    !date ||
+    !Number.isInteger(hour) || hour < 1 || hour > 12 ||
+    !Number.isInteger(minute) || minute < 0 || minute > 59
+  ) {
+    return "";
+  }
+
+  const hour24 = (hour % 12) + (clock.period === "PM" ? 12 : 0);
+
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}T${pad2(hour24)}:${pad2(minute)}`;
+}
+
+function dateKey(date) {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+
+function DateTimePicker({ value, onChange, disabled = false }) {
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
+  const lastValueRef = useRef(value);
+
+  const [open, setOpen] = useState(false);
+  const [position, setPosition] = useState(null);
+  const [visibleMonth, setVisibleMonth] = useState(() => {
+    const initial = getLocalDateTimeParts(value);
+    const date = initial?.date || new Date();
+    return new Date(date.getFullYear(), date.getMonth(), 1);
+  });
+  const [clock, setClock] = useState(() =>
+    getLocalDateTimeParts(value) || getDefaultClockParts()
+  );
+
+  const parsedValue = getLocalDateTimeParts(value);
+  const selectedDate = parsedValue?.date || null;
+  const today = new Date();
+  const todayKey = dateKey(today);
+  const selectedKey = selectedDate ? dateKey(selectedDate) : "";
+
+  // Keep the picker in sync if its value is changed by the parent,
+  // while avoiding cursor jumps during edits made inside the picker.
+  useEffect(() => {
+    if (value === lastValueRef.current) return;
+
+    lastValueRef.current = value;
+    const parsed = getLocalDateTimeParts(value);
+
+    if (parsed) {
+      setClock({
+        hour: parsed.hour,
+        minute: parsed.minute,
+        period: parsed.period,
+      });
+      setVisibleMonth(
+        new Date(parsed.date.getFullYear(), parsed.date.getMonth(), 1)
+      );
+    } else if (!value) {
+      const now = new Date();
+      setClock(getDefaultClockParts());
+      setVisibleMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+    }
+  }, [value]);
+
+  const calendarDays = useMemo(() => {
+    const firstDay = new Date(
+      visibleMonth.getFullYear(),
+      visibleMonth.getMonth(),
+      1
+    );
+    const mondayOffset = (firstDay.getDay() + 6) % 7;
+    const start = new Date(
+      visibleMonth.getFullYear(),
+      visibleMonth.getMonth(),
+      1 - mondayOffset
+    );
+
+    return Array.from({ length: 42 }, (_, index) =>
+      new Date(
+        start.getFullYear(),
+        start.getMonth(),
+        start.getDate() + index
+      )
+    );
+  }, [visibleMonth]);
+
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+
+    const rect = trigger.getBoundingClientRect();
+    const viewportPadding = 12;
+    const gap = 8;
+    const width = Math.min(340, window.innerWidth - viewportPadding * 2);
+    const estimatedHeight = 430;
+    const belowSpace =
+      window.innerHeight - rect.bottom - gap - viewportPadding;
+    const aboveSpace = rect.top - gap - viewportPadding;
+    const placeAbove =
+      belowSpace < estimatedHeight && aboveSpace > belowSpace;
+    const availableSpace = Math.max(
+      220,
+      Math.min(estimatedHeight, placeAbove ? aboveSpace : belowSpace)
+    );
+    const left = Math.max(
+      viewportPadding,
+      Math.min(rect.left, window.innerWidth - width - viewportPadding)
+    );
+    const top = placeAbove
+      ? Math.max(viewportPadding, rect.top - gap - availableSpace)
+      : Math.min(
+          rect.bottom + gap,
+          window.innerHeight - viewportPadding - availableSpace
+        );
+
+    setPosition({ top, left, width, maxHeight: availableSpace });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setPosition(null);
+      return undefined;
+    }
+
+    updatePosition();
+
+    const handleViewportChange = () => updatePosition();
+    window.addEventListener("resize", handleViewportChange);
+    window.addEventListener("scroll", handleViewportChange, true);
+
+    return () => {
+      window.removeEventListener("resize", handleViewportChange);
+      window.removeEventListener("scroll", handleViewportChange, true);
+    };
+  }, [open, updatePosition]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const handlePointerDown = (event) => {
+      if (
+        triggerRef.current?.contains(event.target) ||
+        menuRef.current?.contains(event.target)
+      ) {
+        return;
+      }
+
+      setOpen(false);
+    };
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
+  const commitDate = (date, nextClock = clock) => {
+    const nextValue = makeLocalDateTimeValue(date, nextClock);
+    if (nextValue) {
+      lastValueRef.current = nextValue;
+      onChange(nextValue);
+    }
+  };
+
+  const handleClockChange = (field, rawValue) => {
+    const digits = String(rawValue).replace(/\D/g, "").slice(0, 2);
+    const nextClock = { ...clock, [field]: digits };
+    setClock(nextClock);
+
+    if (!selectedDate) return;
+
+    const hour = Number(nextClock.hour);
+    const minute = Number(nextClock.minute);
+
+    if (
+      nextClock.hour.length > 0 &&
+      nextClock.minute.length > 0 &&
+      hour >= 1 && hour <= 12 &&
+      minute >= 0 && minute <= 59
+    ) {
+      commitDate(selectedDate, nextClock);
+    }
+  };
+
+  const normalizeClockField = (field) => {
+    const current = clock[field];
+    let nextValue = current;
+
+    if (field === "hour") {
+      const parsed = Number(current);
+      nextValue = pad2(Number.isFinite(parsed) && parsed >= 1 && parsed <= 12 ? parsed : 12);
+    } else {
+      const parsed = Number(current);
+      nextValue = pad2(Number.isFinite(parsed) && parsed >= 0 && parsed <= 59 ? parsed : 0);
+    }
+
+    const nextClock = { ...clock, [field]: nextValue };
+    setClock(nextClock);
+
+    if (selectedDate) commitDate(selectedDate, nextClock);
+  };
+
+  const chooseDate = (date) => {
+    if (dateKey(date) < todayKey) return;
+    setVisibleMonth(new Date(date.getFullYear(), date.getMonth(), 1));
+    commitDate(date);
+  };
+
+  const chooseToday = () => {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    setVisibleMonth(new Date(date.getFullYear(), date.getMonth(), 1));
+    commitDate(date);
+  };
+
+  const clearDate = () => {
+    lastValueRef.current = "";
+    onChange("");
+    setClock(getDefaultClockParts());
+    setVisibleMonth(new Date(today.getFullYear(), today.getMonth(), 1));
+  };
+
+  const monthLabel = new Intl.DateTimeFormat("en-IN", {
+    month: "long",
+    year: "numeric",
+  }).format(visibleMonth);
+
+  const selectedLabel = parsedValue
+    ? `${new Intl.DateTimeFormat("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      }).format(parsedValue.date)} · ${pad2(parsedValue.hour)}:${pad2(parsedValue.minute)} ${parsedValue.period}`
+    : "Choose publication date and time";
+
+  const weekdayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        id="article-scheduled-at"
+        type="button"
+        disabled={disabled}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        className={`${inputClass} flex min-h-[48px] w-full items-center justify-between gap-3 text-left transition-all duration-200 ${
+          open
+            ? "border-[#ce2638] bg-white shadow-[0_0_0_3px_rgba(206,38,56,0.10)]"
+            : "hover:border-[#c9cdd5]"
+        } disabled:cursor-not-allowed disabled:opacity-60`}
+      >
+        <span className="flex min-w-0 items-center gap-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#fff0f2] text-[#ce2638]">
+            <CalendarDays size={17} />
+          </span>
+          <span className="min-w-0">
+            <span className={`block truncate text-[13px] font-bold ${parsedValue ? "text-[#252a32]" : "text-[#8a909b]"}`}>
+              {selectedLabel}
+            </span>
+            <span className="mt-0.5 block text-[10.5px] font-medium text-[#9aa1ad]">
+              Local publication time
+            </span>
+          </span>
+        </span>
+
+        <ChevronDown
+          size={16}
+          aria-hidden="true"
+          className={`shrink-0 text-[#8a909b] transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+
+      {open && position && createPortal(
+        <div
+          ref={menuRef}
+          role="dialog"
+          aria-label="Choose publication date and time"
+          style={{
+            position: "fixed",
+            top: position.top,
+            left: position.left,
+            width: position.width,
+            maxHeight: position.maxHeight,
+            zIndex: 100000,
+          }}
+          className="overflow-y-auto rounded-2xl border border-[#e6e8ec] bg-white p-4 shadow-[0_20px_60px_rgba(18,22,31,0.22)]"
+        >
+          {/* CALENDAR HEADER */}
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#ce2638]">
+                Publication date
+              </p>
+              <h3 className="mt-1 text-[16px] font-bold text-[#16181d]">
+                {monthLabel}
+              </h3>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-label="Previous month"
+                onClick={() => setVisibleMonth((current) =>
+                  new Date(current.getFullYear(), current.getMonth() - 1, 1)
+                )}
+                className="grid h-8 w-8 place-items-center rounded-full text-[#626a76] transition-colors hover:bg-[#f1f2f5] hover:text-[#16181d]"
+              >
+                <ChevronLeft size={17} />
+              </button>
+              <button
+                type="button"
+                aria-label="Next month"
+                onClick={() => setVisibleMonth((current) =>
+                  new Date(current.getFullYear(), current.getMonth() + 1, 1)
+                )}
+                className="grid h-8 w-8 place-items-center rounded-full text-[#626a76] transition-colors hover:bg-[#f1f2f5] hover:text-[#16181d]"
+              >
+                <ChevronRight size={17} />
+              </button>
+            </div>
+          </div>
+
+          {/* WEEKDAYS */}
+          <div className="mb-1 grid grid-cols-7 gap-1">
+            {weekdayLabels.map((day) => (
+              <span
+                key={day}
+                className="grid h-8 place-items-center text-[10px] font-bold uppercase tracking-wide text-[#9aa1ad]"
+              >
+                {day}
+              </span>
+            ))}
+          </div>
+
+          {/* DAYS */}
+          <div className="grid grid-cols-7 gap-1">
+            {calendarDays.map((date) => {
+              const key = dateKey(date);
+              const inMonth = date.getMonth() === visibleMonth.getMonth();
+              const selected = key === selectedKey;
+              const isToday = key === todayKey;
+              const isPast = key < todayKey;
+
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  disabled={isPast}
+                  aria-pressed={selected}
+                  aria-label={new Intl.DateTimeFormat("en-IN", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                  }).format(date)}
+                  onClick={() => chooseDate(date)}
+                  className={`relative grid aspect-square min-w-0 place-items-center rounded-xl text-[12px] font-semibold transition-all ${
+                    selected
+                      ? "bg-[#ce2638] text-white shadow-[0_5px_14px_rgba(206,38,56,0.24)]"
+                      : isPast
+                        ? "cursor-not-allowed text-[#d5d8de]"
+                        : inMonth
+                          ? "text-[#343943] hover:bg-[#fff0f2] hover:text-[#ce2638]"
+                          : "text-[#c0c5ce] hover:bg-[#f7f8fa]"
+                  } ${isToday && !selected ? "ring-1 ring-inset ring-[#ce2638]" : ""}`}
+                >
+                  {date.getDate()}
+                  {isToday && !selected && (
+                    <span className="absolute bottom-1 h-1 w-1 rounded-full bg-[#ce2638]" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* TODAY SHORTCUT */}
+          <div className="mt-3 flex justify-end">
+            <button
+              type="button"
+              onClick={chooseToday}
+              className="rounded-full px-3 py-1.5 text-[11.5px] font-bold text-[#ce2638] transition-colors hover:bg-[#fff0f2]"
+            >
+              Today
+            </button>
+          </div>
+
+          {/* TIME SELECTOR */}
+          <div className="mt-3 border-t border-[#eceef1] pt-4">
+            <div className="mb-3 flex items-center gap-2">
+              <Clock3 size={15} className="text-[#ce2638]" />
+              <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#7d8491]">
+                Publication time
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <label className="min-w-0 flex-1">
+                <span className="mb-1 block text-[10px] font-semibold text-[#8a909b]">Hour</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={2}
+                  value={clock.hour}
+                  onChange={(event) => handleClockChange("hour", event.target.value)}
+                  onBlur={() => normalizeClockField("hour")}
+                  aria-label="Hour"
+                  placeholder="09"
+                  className="h-10 w-full rounded-xl border border-[#e6e8ec] bg-[#f8f9fb] px-3 text-center text-[14px] font-bold text-[#252a32] outline-none transition focus:border-[#ce2638] focus:bg-white focus:ring-2 focus:ring-[#ce2638]/10"
+                />
+              </label>
+
+              <span className="mt-5 text-[16px] font-bold text-[#9aa1ad]">:</span>
+
+              <label className="min-w-0 flex-1">
+                <span className="mb-1 block text-[10px] font-semibold text-[#8a909b]">Minute</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={2}
+                  value={clock.minute}
+                  onChange={(event) => handleClockChange("minute", event.target.value)}
+                  onBlur={() => normalizeClockField("minute")}
+                  aria-label="Minute"
+                  placeholder="00"
+                  className="h-10 w-full rounded-xl border border-[#e6e8ec] bg-[#f8f9fb] px-3 text-center text-[14px] font-bold text-[#252a32] outline-none transition focus:border-[#ce2638] focus:bg-white focus:ring-2 focus:ring-[#ce2638]/10"
+                />
+              </label>
+
+              <div className="mt-5 flex h-10 shrink-0 items-center rounded-xl bg-[#f1f2f5] p-1">
+                {["AM", "PM"].map((period) => (
+                  <button
+                    key={period}
+                    type="button"
+                    aria-pressed={clock.period === period}
+                    onClick={() => {
+                      const nextClock = { ...clock, period };
+                      setClock(nextClock);
+                      if (selectedDate) commitDate(selectedDate, nextClock);
+                    }}
+                    className={`h-8 rounded-lg px-2.5 text-[11px] font-bold transition-colors ${
+                      clock.period === period
+                        ? "bg-white text-[#ce2638] shadow-sm"
+                        : "text-[#7d8491] hover:text-[#343943]"
+                    }`}
+                  >
+                    {period}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {!selectedDate && (
+              <p className="mt-2 text-[10.5px] leading-relaxed text-[#9aa1ad]">
+                Select a date above, then confirm the publication time.
+              </p>
+            )}
+          </div>
+
+          {/* FOOTER */}
+          <div className="mt-4 flex items-center justify-between border-t border-[#eceef1] pt-3">
+            <button
+              type="button"
+              onClick={clearDate}
+              className="rounded-full px-3 py-2 text-[11.5px] font-bold text-[#7d8491] transition-colors hover:bg-[#f4f5f7] hover:text-[#ce2638]"
+            >
+              Clear
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              className="rounded-full bg-[#16181d] px-5 py-2 text-[11.5px] font-bold text-white transition-colors hover:bg-[#343943]"
+            >
+              Done
+            </button>
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
+  );
+}
 
 /* ==========================================
    CUSTOM CATEGORY SELECT
@@ -1949,14 +2501,15 @@ export default function ArticleEditor() {
             description="Publish automatically at a future time."
             icon={CalendarClock}
           >
-            <Field label="Publish date and time" htmlFor="article-scheduled-at">
-              <input
-                id="article-scheduled-at"
-                type="datetime-local"
-                disabled={isLocked || !canUseWorkflow}
+            <Field
+              label="Publish date and time"
+              htmlFor="article-scheduled-at"
+              hint="Choose a future date and local publication time."
+            >
+              <DateTimePicker
                 value={scheduledAt}
-                onChange={(event) => setScheduledAt(event.target.value)}
-                className={inputClass}
+                onChange={setScheduledAt}
+                disabled={isLocked || !canUseWorkflow}
               />
             </Field>
 
