@@ -1,341 +1,181 @@
-
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Pause,
-  Play,
-  Clock3,
-} from 'lucide-react';
-
 import { FALLBACK_IMAGE } from '../../../data/sample';
 import { timeAgo } from '../../../utils/format';
 
-const ADVANCE_MS = 3000;
+const DURATION = 5000;
 
-function getHeadlineFontSize(title) {
-  const text = String(title || "").trim().normalize("NFC");
-
-  let length;
-
-  if (typeof Intl !== "undefined" && Intl.Segmenter) {
-    const segmenter = new Intl.Segmenter("ml", {
-      granularity: "grapheme",
-    });
-
-    length = Array.from(segmenter.segment(text)).length;
-  } else {
-    length = Array.from(text.replace(/\p{M}/gu, "")).length;
-  }
-
-  if (length > 110) {
-    return "clamp(0.9rem, 1.5vw, 1.3rem)";
-  }
-
-  if (length > 90) {
-    return "clamp(1rem, 1.7vw, 1.45rem)";
-  }
-
-  if (length > 70) {
-    return "clamp(1.05rem, 1.9vw, 1.6rem)";
-  }
-
-  if (length > 50) {
-    return "clamp(1.15rem, 2.1vw, 1.8rem)";
-  }
-
-  return "clamp(1.25rem, 2.4vw, 2rem)";
+const CSS = `
+@keyframes bnWipe {
+  from { clip-path: inset(100% 0 0 0) }
+  to { clip-path: inset(0) }
 }
 
+@keyframes bnRise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bnTimer {
+  from { transform: scaleX(0) }
+  to { transform: scaleX(1) }
+}
+
+.bn-wipe {
+  animation: bnWipe .6s ease-out both;
+}
+
+.bn-rise {
+  animation: bnRise .45s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bn-wipe,
+  .bn-rise {
+    animation: none;
+  }
+}
+`;
+
+const keyOf = (a) => a.id || a.slug;
+
+// Rolling news desk: one lead story, with the next ones queued below it.
 export default function BreakingNews({ items = [] }) {
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [index, setIndex] = useState(0);
   const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const [userPaused, setUserPaused] = useState(false);
 
   const count = items.length;
-  const current = count ? activeIndex % count : 0;
-  const article = items[current];
-
-  const stopped = focused || userPaused;
-
-  useEffect(() => {
-    setActiveIndex((index) => (count ? index % count : 0));
-  }, [count]);
-
-  useEffect(() => {
-    if (count < 2 || stopped) return undefined;
-
-    const timer = window.setTimeout(() => {
-      setActiveIndex((index) => (index + 1) % count);
-    }, ADVANCE_MS);
-
-    return () => window.clearTimeout(timer);
-  }, [activeIndex, count, stopped]);
 
   if (!count) return null;
 
-  const go = (step) => {
-    setActiveIndex((index) => (index + step + count) % count);
-  };
+  const current = index % count;
+  const article = items[current];
 
-  const controlClass =
-    'grid size-9 shrink-0 place-items-center rounded-full border border-white/35 bg-black/15 !text-white backdrop-blur-sm transition-all duration-300 hover:border-white hover:bg-white hover:!text-black active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white';
+  const queue = Array.from(
+    { length: Math.min(3, count - 1) },
+    (_, i) => (current + i + 1) % count
+  );
 
   return (
-    <section
-      aria-label="Breaking news highlights"
-      aria-roledescription="carousel"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocusCapture={() => setFocused(true)}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) {
-          setFocused(false);
+    <div
+      onPointerEnter={(e) => {
+        if (e.pointerType === 'mouse') {
+          setHovered(true);
         }
       }}
-      className="relative isolate w-full overflow-hidden bg-neutral-900"
+      onPointerLeave={() => setHovered(false)}
     >
-      <style>{`
-        @keyframes breakingZoomOut {
-          from {
-            transform: scale(1.13);
-          }
-          to {
-            transform: scale(1);
-          }
-        }
+      <style>{CSS}</style>
 
-        @keyframes breakingContentIn {
-          from {
-            opacity: 0;
-            transform: translateY(14px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-
-        @keyframes breakingProgress {
-          from {
-            transform: scaleX(0);
-          }
-          to {
-            transform: scaleX(1);
-          }
-        }
-
-        @keyframes breakingPulse {
-          0%, 100% {
-            opacity: 1;
-          }
-          50% {
-            opacity: .45;
-          }
-        }
-
-        .breaking-zoom {
-          animation: breakingZoomOut 6.5s ease-out both;
-        }
-
-        .breaking-content {
-          animation: breakingContentIn .55s ease-out both;
-        }
-
-        .breaking-pulse {
-          animation: breakingPulse 1.4s ease-in-out infinite;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .breaking-zoom,
-          .breaking-content,
-          .breaking-pulse {
-            animation: none !important;
-          }
-        }
-      `}</style>
-
-      {/* BACKGROUND IMAGE */}
-      <div className="absolute inset-0 overflow-hidden bg-neutral-900">
-        <img
-          key={article.id || article.slug || current}
-          src={article.featured_image || FALLBACK_IMAGE}
-          alt=""
-          fetchPriority="high"
-          className="breaking-zoom absolute inset-0 h-full w-full object-cover"
-          style={{
-            animationPlayState: stopped ? 'paused' : 'running',
-          }}
-        />
-
-        {/* SOFT DARK GRADIENT — NO HEAVY BLUE TINT */}
-        <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-black/10" />
-
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+      {/* Breaking News Header */}
+      <div className="flex items-center border-t-4 border-[#ce2032]">
+        <span className="bg-[#ce2032] px-3 pb-1.5 pt-0.5 text-sm font-bold !text-white">
+          {article.badge === 'Breaking'
+            ? 'Breaking news'
+            : article.badge || 'Latest'}
+        </span>
       </div>
 
-      {/* TOP INFORMATION */}
-      <div className="relative z-10 flex items-center justify-between gap-3 px-5 pt-5 sm:px-7 sm:pt-6 lg:px-9">
+      {/* Auto Rotation Timer */}
+      {count > 1 && (
+        <div className="mb-3 mt-1 h-[3px] bg-line">
+          <div
+            key={current}
+            onAnimationEnd={() => {
+              setIndex((prev) => (prev + 1) % count);
+            }}
+            className="h-full origin-left bg-[#ce2032]"
+            style={{
+              animation: `bnTimer ${DURATION}ms linear both`,
+              animationPlayState: hovered ? 'paused' : 'running',
+            }}
+          />
+        </div>
+      )}
 
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-2 rounded-sm bg-[#ce2032] px-2.5 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.12em] !text-white sm:text-[10px]">
-            <span className="breaking-pulse size-1.5 rounded-full bg-white" />
-            Breaking News
-          </span>
-
-          <span className="text-[9px] font-semibold uppercase tracking-[0.16em] !text-white/80 sm:text-[10px]">
-            24 Journalism
-          </span>
+      {/* Main Breaking News Story */}
+      <Link
+        key={keyOf(article)}
+        to={'/news/' + article.slug}
+        className="group block"
+      >
+        <div className="aspect-[16/9] overflow-hidden rounded-sm bg-fog">
+          <img
+            src={article.featured_image || FALLBACK_IMAGE}
+            alt=""
+            className="bn-wipe h-full w-full object-cover"
+          />
         </div>
 
-        {/* TOP RIGHT CONTROLS */}
-        {count > 1 && (
-          <div className="flex shrink-0 items-center gap-3">
-            <span className="hidden text-[11px] font-medium tabular-nums !text-white/80 sm:block">
-              {String(current + 1).padStart(2, '0')}
-              <span className="mx-1.5 !text-white/50">/</span>
-              {String(count).padStart(2, '0')}
-            </span>
-
-            <button
-              type="button"
-              onClick={() => setUserPaused((value) => !value)}
-              aria-label={userPaused ? 'Resume carousel' : 'Pause carousel'}
-              aria-pressed={userPaused}
-              className="grid size-8 place-items-center rounded-full border border-white/35 bg-black/15 !text-white transition hover:bg-white hover:!text-black"
-            >
-              {userPaused ? <Play size={14} /> : <Pause size={14} />}
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* MAIN CONTENT */}
-      <div
-        aria-live={stopped ? 'polite' : 'off'}
-        aria-atomic="true"
-        className="relative z-10 flex min-h-[310px] flex-col justify-end px-5 pb-6 pt-14 sm:min-h-[365px] sm:px-7 sm:pb-8 lg:min-h-[420px] lg:px-9 lg:pb-10"
-      >
-        <div
-          key={article.id || article.slug || current}
-          className="breaking-content max-w-[780px]"
-        >
-          {/* CATEGORY */}
-          <div className="mb-3 flex flex-wrap items-center gap-3">
-            <span className="text-[10px] font-bold uppercase tracking-[0.15em] !text-red-300 sm:text-[11px]">
+        <div className="bn-rise">
+          <p className="mt-4 flex gap-3 text-sm">
+            <span className="font-bold capitalize text-signal">
               {article.category || 'News'}
             </span>
 
             {article.published_at && (
-              <>
-                <span className="size-1 rounded-full bg-white/65" />
-
-                <span className="inline-flex items-center gap-1.5 text-[10px] !text-white/80 sm:text-[11px]">
-                  <Clock3 size={11} />
-                  {timeAgo(article.published_at)}
-                </span>
-              </>
+              <span className="text-steel">
+                {timeAgo(article.published_at)}
+              </span>
             )}
-          </div>
+          </p>
 
-          {/* HEADLINE */}
-          {/* HEADLINE */}
-          <Link
-            to={"/news/" + article.slug}
-            className="group block w-full"
-          >
-            <h2
-              style={{
-                fontSize: getHeadlineFontSize(article.title),
-              }}
-              className="max-w-[900px] font-serif font-bold leading-[1.2] !text-white transition-colors duration-300 group-hover:!text-red-200"
-            >
-              {article.title}
-            </h2>
-          </Link>
-
-          {/* DESCRIPTION */}
-          {/* {article.excerpt && (
-            <p className="mt-3 max-w-[600px] line-clamp-3 text-[12px] leading-[1.7] !text-white/85 sm:text-[13px] md:text-[14px]">
-              {article.excerpt}
-            </p>
-          )} */}
-
-          {/* AUTHOR */}
-          <div className="mt-4 flex flex-wrap items-center gap-3 text-[10px] !text-white/75 sm:text-[11px]">
-            <span className="font-semibold !text-white">
-              {article.author || '24 Journalism Desk'}
-            </span>
-
-            <span className="size-1 rounded-full bg-white/55" />
-
-            <span>Developing Story</span>
-          </div>
+          <h2 className="mt-1 line-clamp-3 min-h-[4.2em] font-serif text-xl font-bold leading-[1.4] text-ink group-hover:underline sm:text-2xl">
+            {article.title}
+          </h2>
         </div>
+      </Link>
 
-        {/* BOTTOM CONTROLS */}
-        {count > 1 && (
-          <div className="mt-6 flex items-center justify-between gap-4 border-t border-white/25 pt-3.5">
+      {/* Upcoming Stories Queue */}
+      {queue.length > 0 && (
+        <ol className="mt-3 overflow-hidden border-t border-line">
+          {queue.map((storyIndex, position) => {
+            const story = items[storyIndex];
 
-            {/* PROGRESS INDICATORS */}
-            <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:max-w-[320px]">
-              {items.map((item, index) => {
-                const isActive = current === index;
-                const isComplete = index < current;
-
-                return (
-                  <button
-                    key={item.id || item.slug || index}
-                    type="button"
-                    onClick={() => setActiveIndex(index)}
-                    aria-label={`Show breaking story ${index + 1}`}
-                    aria-pressed={isActive}
-                    className="relative h-[3px] min-w-0 flex-1 overflow-hidden rounded-full bg-white/35"
+            return (
+              <li
+                key={position}
+                className="border-b border-line last:border-b-0"
+              >
+                <button
+                  type="button"
+                  onClick={() => setIndex(storyIndex)}
+                  className="group block w-full py-2.5 text-left"
+                >
+                  <span
+                    key={keyOf(story)}
+                    className="bn-rise flex items-center gap-3"
                   >
-                    <span
-                      className={`absolute inset-0 origin-left rounded-full ${isComplete || isActive
-                        ? 'bg-white'
-                        : 'bg-transparent'
-                        }`}
-                      style={
-                        isActive
-                          ? {
-                            animation: `breakingProgress ${ADVANCE_MS}ms linear both`,
-                            animationPlayState: stopped ? 'paused' : 'running',
-                          }
-                          : undefined
-                      }
+                    <img
+                      src={story.featured_image || FALLBACK_IMAGE}
+                      alt=""
+                      className="h-14 w-20 shrink-0 rounded-sm object-cover"
                     />
-                  </button>
-                );
-              })}
-            </div>
 
-            {/* PREVIOUS / NEXT */}
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={() => go(-1)}
-                aria-label="Previous breaking story"
-                className={controlClass}
-              >
-                <ChevronLeft size={17} />
-              </button>
+                    <span className="min-w-0">
+                      {story.badge && (
+                        <span className="block text-xs font-bold text-[#ce2032]">
+                          {story.badge}
+                        </span>
+                      )}
 
-              <button
-                type="button"
-                onClick={() => go(1)}
-                aria-label="Next breaking story"
-                className={controlClass}
-              >
-                <ChevronRight size={17} />
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-    </section>
+                      <span className="line-clamp-2 text-sm font-semibold leading-snug text-ink group-hover:underline">
+                        {story.title}
+                      </span>
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </div>
   );
 }

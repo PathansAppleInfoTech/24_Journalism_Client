@@ -1,254 +1,144 @@
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import Layout from '../../components/user/layout/Layout';
 import StoryStrip from '../../components/user/home/StoryStrip';
 import Hero from '../../components/user/home/Hero';
-import BreakingNews from '../../components/user/home/BreakingNews';
 import LatestFeed from '../../components/user/home/LatestFeed';
 import CategorySection from '../../components/user/home/CategorySection';
 import Sidebar from '../../components/user/home/Sidebar';
 import SearchResults from '../../components/user/search/SearchResults';
 import Ad from '../../components/user/common/Ad';
-
 import useArticles from '../../hooks/useArticles';
 import usePublicCategories from '../../hooks/usePublicCategories';
 
-// API configuration
-const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || '/api'
-).replace(/\/+$/, '');
+const API_ORIGIN = (import.meta.env.VITE_API_URL || '/api')
+  .replace(/\/+$/, '')
+  .replace(/\/api$/i, '');
 
-const API_ORIGIN = API_BASE_URL.replace(/\/api$/i, '');
-
-// Resolve backend image paths
-const getImageUrl = (imageUrl) => {
-  if (!imageUrl) return imageUrl;
-
-  // Preserve external, data and blob URLs
-  if (
-    /^(https?:)?\/\//i.test(imageUrl) ||
-    /^(data:|blob:)/i.test(imageUrl)
-  ) {
-    return imageUrl;
-  }
-
-  const imagePath = imageUrl.startsWith('/')
-    ? imageUrl
-    : `/${imageUrl}`;
-
-  return `${API_ORIGIN}${imagePath}`;
+const getImageUrl = (url) => {
+  if (!url || /^((https?:)?\/\/|data:|blob:)/i.test(url)) return url;
+  return `${API_ORIGIN}${url.startsWith('/') ? url : `/${url}`}`;
 };
 
-const isBreaking = (article) =>
-  article?.is_breaking === true ||
-  article?.isBreaking === true ||
-  article?.breaking === true;
+const flag = (value) => [true, 1, '1', 'true'].includes(value);
+const keyOf = (a) => a.id || a.slug;
 
-const keyOf = (article) => article.id || article.slug;
+const badgeOf = (a) => {
+  if ([a.is_breaking, a.isBreaking, a.breaking].some(flag)) return 'Breaking';
+  if ([a.is_featured, a.isFeatured, a.featured].some(flag)) return 'Featured';
+  return '';
+};
 
-// Keep the existing rotating section layouts.
-const SECTION_LAYOUTS = [
-  { layout: 'split', reverse: false },
-  { layout: 'trio', reverse: false },
-  { layout: 'banner', reverse: false },
-  { layout: 'split', reverse: true },
-];
+const LAYOUTS = ['split', 'trio', 'banner', 'split'];
 
 export default function Home() {
   const [params] = useSearchParams();
-
   const q = params.get('q') || '';
   const category = params.get('category') || '';
+  const { items = [], loading, error } = useArticles();
+  const { categories = [], loading: categoriesLoading } = usePublicCategories();
 
-  // Live published articles.
-  const {
-    items = [],
-    loading,
-    error,
-  } = useArticles();
-
-  // Live active categories from the backend.
-  const {
-    categories = [],
-    loading: categoriesLoading,
-  } = usePublicCategories();
-
-  // Resolve all article image URLs using the backend API domain.
-  const resolvedItems = useMemo(() => {
-    return items.map((article) => ({
-      ...article,
-
-      featured_image: getImageUrl(article.featured_image),
-      featured_image_thumb: getImageUrl(
-        article.featured_image_thumb
-      ),
-
-      // Support additional image field names if supplied.
-      image_url: getImageUrl(article.image_url),
-      image_thumb_url: getImageUrl(article.image_thumb_url),
-    }));
-  }, [items]);
-
-  const filtered = Boolean(q || category);
-
-  const breakingItems = resolvedItems.filter(isBreaking);
-
-  const regularItems = resolvedItems.filter(
-    (article) => !isBreaking(article)
+  // Newest first, with one resolved image field for every component.
+  const all = useMemo(
+    () =>
+      items
+        .map((a) => ({
+          ...a,
+          badge: badgeOf(a),
+          featured_image: getImageUrl(
+            a.featured_image || a.image_url || a.featured_image_thumb || a.image_thumb_url
+          ),
+        }))
+        .sort((a, b) => new Date(b.published_at || 0) - new Date(a.published_at || 0)),
+    [items]
   );
 
-  const editorialItems = regularItems.length
-    ? regularItems
-    : resolvedItems;
+  // Breaking first, then featured, then latest.
+  const priority = [
+    ...all.filter((a) => a.badge === 'Breaking'),
+    ...all.filter((a) => a.badge === 'Featured'),
+  ];
+  const top = [...priority, ...all.filter((a) => !a.badge)].slice(0, priority.length >= 5 ? 5 : 4);
 
-  // Main hero section.
-  const heroItems = editorialItems.slice(0, 5);
-  const feedItems = editorialItems.slice(5);
+  // Prefer unused stories; repeat only when there are too few to fill a column.
+  const used = new Set(top.map(keyOf));
+  const take = (count) => {
+    const list = [
+      ...all.filter((a) => !used.has(keyOf(a))),
+      ...all.filter((a) => used.has(keyOf(a))),
+    ].slice(0, count);
+    list.forEach((a) => used.add(keyOf(a)));
+    return list;
+  };
+  const latest = take(6);
+  const more = take(6);
 
-  const heroKeys = new Set(
-    heroItems.map(keyOf)
-  );
-
-  // Dynamic category sections.
   const sections = categories
-    .map((categoryItem) => {
-      const sectionItems = resolvedItems.filter((article) => {
-        const articleSlug = (
-          article.category_slug || ''
-        ).toLowerCase();
-
-        const articleName = (
-          article.category || ''
-        ).toLowerCase();
-
-        return (
-          articleSlug === categoryItem.slug.toLowerCase() ||
-          (
-            !articleSlug &&
-            articleName === categoryItem.name.toLowerCase()
-          )
-        ) && !heroKeys.has(keyOf(article));
+    .map((c) => {
+      const matches = all.filter((a) => {
+        const slug = (a.category_slug || '').toLowerCase();
+        return slug
+          ? slug === c.slug.toLowerCase()
+          : (a.category || '').toLowerCase() === c.name.toLowerCase();
       });
-
-      return {
-        name: categoryItem.name,
-        slug: categoryItem.slug,
-        items: sectionItems,
-      };
+      // Stories already shown at the top go last, so sections stay full.
+      const topKeys = new Set(top.map(keyOf));
+      matches.sort((a, b) => topKeys.has(keyOf(a)) - topKeys.has(keyOf(b)));
+      return { name: c.name, slug: c.slug, items: matches };
     })
-    .filter((section) => section.items.length > 0);
+    .filter((s) => s.items.length);
 
-  // Most read.
-  const mostRead = [...resolvedItems]
-    .sort(
-      (a, b) =>
-        Number(b.views || 0) - Number(a.views || 0)
-    )
+  const mostRead = [...all]
+    .sort((a, b) => Number(b.views || 0) - Number(a.views || 0))
     .slice(0, 5);
 
+  const sidebar = <Sidebar items={all} mostRead={mostRead} />;
+  const columns = 'grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_340px]';
 
   return (
-    <Layout tickerItems={resolvedItems}>
-      <div className="wrap py-6 lg:py-9">
-        {filtered ? (
-          <div className="grid items-start gap-12 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-14">
+    <Layout tickerItems={all}>
+      <div className="wrap py-5 lg:py-7">
+        {q || category ? (
+          <div className={columns}>
             <main className="min-w-0">
-              <SearchResults
-                items={resolvedItems}
-                loading={loading}
-                q={q}
-                category={category}
-              />
+              <SearchResults items={all} loading={loading} q={q} category={category} />
             </main>
-
-            <Sidebar
-              items={resolvedItems}
-              mostRead={mostRead}
-            />
+            {sidebar}
           </div>
         ) : (
           <>
-            {/* FRONT PAGE */}
-            <div className="space-y-8 lg:space-y-10">
-              {breakingItems.length > 0 && (
-                <BreakingNews items={breakingItems} />
-              )}
-
+            <div className="space-y-6">
               <StoryStrip />
-
-              {heroItems.length > 0 && (
-                <Hero
-                  lead={heroItems[0]}
-                  side={heroItems.slice(1)}
-                />
-              )}
+              {all.length > 0 && <Hero top={top} latest={latest} more={more} />}
             </div>
 
-            {loading && !resolvedItems.length && (
-              <p className="py-10 text-center text-sm text-steel">
-                Loading the latest news…
+            {!all.length && (
+              <p className={`py-10 text-center text-sm ${error ? 'text-red-600' : 'text-steel'}`}>
+                {loading ? 'Loading the latest news…' : error || 'No published stories are available yet.'}
               </p>
             )}
 
-            {!loading && error && !resolvedItems.length && (
-              <p className="py-10 text-center text-sm text-red-600">
-                {error}
-              </p>
-            )}
+            <Ad placement="homepage_banner" className="mt-8" />
 
-            {!loading && !error && !resolvedItems.length && (
-              <p className="py-10 text-center text-sm text-steel">
-                No published stories are available yet.
-              </p>
-            )}
-
-            {/* LIVE HOMEPAGE AD */}
-            <Ad
-              placement="homepage_banner"
-              className="mt-12"
-            />
-
-            {/* FEED + CATEGORY SECTIONS + SIDEBAR */}
-            <div className="mt-12 grid items-start gap-12 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-14">
-              <main className="min-w-0 space-y-14">
-                <LatestFeed
-                  items={feedItems}
-                  pool={resolvedItems}
-                />
+            <div className={`mt-8 ${columns}`}>
+              <main className="min-w-0 space-y-10">
+                <LatestFeed items={all} />
 
                 {!categoriesLoading &&
-                  sections.map((section, index) => {
-                    const preset =
-                      SECTION_LAYOUTS[
-                        index % SECTION_LAYOUTS.length
-                      ];
-
-                    return (
-                      <div
-                        key={section.slug || section.name}
-                        className="space-y-14"
-                      >
-                        <CategorySection
-                          title={section.name}
-                          items={section.items}
-                          layout={preset.layout}
-                          reverse={preset.reverse}
-                        />
-
-                        {(index + 1) % 2 === 0 &&
-                          index !== sections.length - 1 && (
-                            <Ad placement="homepage_banner" />
-                          )}
-                      </div>
-                    );
-                  })}
+                  sections.map((s, i) => (
+                    <Fragment key={s.slug || s.name}>
+                      <CategorySection
+                        title={s.name}
+                        items={s.items}
+                        layout={LAYOUTS[i % LAYOUTS.length]}
+                        reverse={i % LAYOUTS.length === 3}
+                      />
+                      {(i % 2 === 1 || sections.length === 1) && <Ad placement="homepage_banner" />}
+                    </Fragment>
+                  ))}
               </main>
-
-              <Sidebar
-                items={resolvedItems}
-                mostRead={mostRead}
-              />
+              {sidebar}
             </div>
           </>
         )}
